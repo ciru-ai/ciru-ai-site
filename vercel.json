@@ -13,6 +13,10 @@
   ],
   "rewrites": [
     {
+      "source": "/taw/:path*",
+      "destination": "/api/taw"
+    },
+    {
       "source": "/kairic",
       "destination": "https://kairic-site.vercel.app/kairic"
     },
@@ -22,6 +26,16 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/taw",
+      "destination": "/taw/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/taw/",
+      "destination": "/taw/index.html",
+      "permanent": false
+    },
     {
       "source": "/leguna/",
       "destination": "/laguna/",
@@ -48,5 +62,10 @@
       "destination": "https://x.com/i/chat/group_join/g2059210683468702051/3EHdePkCLV",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/taw.js": {
+      "includeFiles": "private-content/taw/**"
+    }
+  }
 }

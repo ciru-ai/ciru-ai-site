@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Private report payload, bundled only into the authenticated server function
+private-content/
