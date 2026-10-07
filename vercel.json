@@ -13,6 +13,14 @@
   ],
   "rewrites": [
     {
+      "source": "/traffic",
+      "destination": "/traffic/index.html"
+    },
+    {
+      "source": "/traffic/",
+      "destination": "/traffic/index.html"
+    },
+    {
       "source": "/taw/:path*",
       "destination": "/api/taw"
     },

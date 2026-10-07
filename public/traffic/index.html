@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="/traffic/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRIDLOCK — Traffic Signal Sandbox</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #11161d; --panel2: #161d26; --line: #222c39;
+    --ink: #dbe4ef; --dim: #7e8da0; --dim2: #5b6779; --acc: #4a9eda;
+    --good: #3fb950; --warn: #e3b341; --bad: #e5533d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); overflow: hidden;
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: grid; grid-template-columns: 296px 1fr 280px; grid-template-rows: 46px 1fr;
+  }
+  header {
+    grid-column: 1 / 4; display: flex; align-items: center; gap: 14px;
+    padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; letter-spacing: .14em; font-weight: 700; }
+  header h1 span { color: var(--acc); }
+  header .clock { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; }
+  header .spacer { flex: 1; }
+  .btn {
+    background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 11px; font-size: 12px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: #35506e; background: #1a2430; }
+  .btn.on { border-color: var(--acc); color: var(--acc); }
+  .btn.acc { border-color: #2c6ea8; color: #9ecbf0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg .btn { border: 0; border-right: 1px solid var(--line); border-radius: 0; }
+  .seg .btn:last-child { border-right: 0; }
+  aside { background: var(--panel); overflow-y: auto; }
+  aside.left { border-right: 1px solid var(--line); }
+  aside.right { border-left: 1px solid var(--line); }
+  section { border-bottom: 1px solid var(--line); padding: 12px 14px 14px; }
+  section h2 {
+    font-size: 10px; letter-spacing: .13em; color: var(--dim2);
+    text-transform: uppercase; margin-bottom: 10px; font-weight: 600;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  label.k { color: var(--dim); font-size: 12px; }
+  select, input[type="range"] { accent-color: var(--acc); }
+  select {
+    background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 6px; font-size: 12px;
+  }
+  input[type="range"] { width: 150px; }
+  .val { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 12px; min-width: 38px; text-align: right; }
+  .check { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--dim); font-size: 12px; cursor: pointer; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .metric .n { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .metric .t { font-size: 10px; color: var(--dim2); letter-spacing: .06em; text-transform: uppercase; margin-top: 1px; }
+  .los { font-size: 19px; font-weight: 700; }
+  canvas.spark { width: 100%; height: 56px; display: block; margin-top: 8px; background: var(--panel2);
+                 border: 1px solid var(--line); border-radius: 8px; }
+  #stagebox { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .kv { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 6px; }
+  .kv b { color: var(--ink); font-weight: 550; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--dim2); font-size: 11.5px; line-height: 1.5; }
+  #wrap { position: relative; overflow: hidden; }
+  #cv { position: absolute; inset: 0; cursor: grab; }
+  #cv.sel { cursor: crosshair; }
+  #toast {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #1c2836ee; border: 1px solid #31445c; padding: 7px 14px; border-radius: 8px;
+    font-size: 12px; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: 8px; }
+  .bar { flex: 1; background: #22344a; border-radius: 2px 2px 0 0; position: relative; min-height: 2px; }
+  .bar i { position: absolute; bottom: 0; left: 0; right: 0; background: var(--acc); border-radius: 2px 2px 0 0; display: block; }
+  .bar em { position: absolute; top: -14px; left: 0; right: 0; text-align: center; font-size: 8.5px; font-style: normal; color: var(--dim2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>GRID<span>LOCK</span></h1>
+  <div class="seg" id="playseg">
+    <button class="btn" id="bPlay" title="Space">▶ Run</button>
+    <button class="btn on" id="bPause">⏸</button>
+  </div>
+  <div class="seg" id="speedseg">
+    <button class="btn" data-s="0.5">0.5×</button>
+    <button class="btn on" data-s="1">1×</button>
+    <button class="btn" data-s="2">2×</button>
+    <button class="btn" data-s="4">4×</button>
+  </div>
+  <button class="btn" id="bReset" title="R">↺ Rebuild city</button>
+  <div class="spacer"></div>
+  <button class="btn acc" id="bAmb" title="A">🚑 Dispatch ambulance</button>
+  <button class="btn" id="bInc" title="I">⚠ Block a lane</button>
+  <button class="btn" id="bClrInc">✓ Clear incidents</button>
+  <div class="clock" id="clock">t 0:00</div>
+</header>
+
+<aside class="left">
+  <section>
+    <h2>Network</h2>
+    <div class="row"><label class="k">Avenues × streets</label>
+      <select id="selGrid"><option>3 × 3</option><option>4 × 4</option><option selected>5 × 6</option><option>6 × 8</option><option>7 × 9</option></select>
+    </div>
+    <div class="row"><label class="k">Street density</label><input type="range" id="slDens" min="55" max="100" value="85"><span class="val" id="vDens">85%</span></div>
+    <div class="hint">Click any intersection or road segment on the map to tune it individually.</div>
+  </section>
+
+  <section>
+    <h2>Demand</h2>
+    <div class="row"><label class="k">Traffic volume</label><input type="range" id="slDem" min="10" max="150" value="60"><span class="val" id="vDem">0.60</span></div>
+    <div class="row"><label class="k">Pedestrians</label><input type="range" id="slPed" min="0" max="150" value="60"><span class="val" id="vPed">0.60</span></div>
+  </section>
+
+  <section>
+    <h2>Signal control</h2>
+    <div class="seg" style="width:100%" id="modeseg">
+      <button class="btn" data-m="fixed" style="flex:1">Fixed</button>
+      <button class="btn on" data-m="actuated" style="flex:1">Actuated</button>
+      <button class="btn" data-m="coordinated" style="flex:1">Wave</button>
+    </div>
+    <div style="height:8px"></div>
+    <label class="check"><input type="checkbox" id="ckProt" checked> Protected left-turn phase</label>
+    <label class="check"><input type="checkbox" id="ckRtor" checked> Right turn on red</label>
+    <label class="check"><input type="checkbox" id="ckPre" checked> Emergency preemption</label>
+  </section>
+
+  <section>
+    <h2>Overlays</h2>
+    <label class="check"><input type="checkbox" id="ckHeat"> Congestion heat</label>
+    <label class="check"><input type="checkbox" id="ckIds"> Node labels</label>
+    <div class="hint">Scroll to zoom · drag to pan · click map elements to inspect.</div>
+  </section>
+</aside>
+
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="toast"></div>
+</div>
+
+<aside class="right">
+  <section>
+    <h2>Live metrics</h2>
+    <div class="metrics">
+      <div class="metric"><div class="n" id="mVeh">0</div><div class="t">Vehicles</div></div>
+      <div class="metric"><div class="n" id="mThr">0</div><div class="t">Completed trips</div></div>
+      <div class="metric"><div class="n" id="mSpd">0</div><div class="t">Avg speed km/h</div></div>
+      <div class="metric"><div class="n los" id="mLos">A</div><div class="t">Level of service</div></div>
+    </div>
+    <canvas class="spark" id="spark"></canvas>
+    <div class="kv"><span>queue</span><b id="mQ">0</b></div>
+    <div class="kv"><span>avg delay / intersection</span><b id="mDel">0 s</b></div>
+    <div class="kv"><span>give-ups (drivers fed up)</span><b id="mFled">0</b></div>
+    <div class="kv"><span>blocked-box incidents avoided</span><b id="mBlk">0</b></div>
+  </section>
+
+  <section id="insp">
+    <h2>Inspector</h2>
+    <div id="inspBody"><div class="hint">Nothing selected.<br><br>Click an intersection to see its signal phases, detector demand and pedestrian calls. Click a road to change its class or close it.</div></div>
+  </section>
+</aside>
+
+<script src="src/net.js"></script>
+<script src="src/ped.js"></script>
+<script src="src/veh.js"></script>
+<script src="src/ctl.js"></script>
+<script src="src/sim.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
