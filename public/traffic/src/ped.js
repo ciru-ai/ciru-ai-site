@@ -61,7 +61,7 @@ function stepPeds(sim, dt) {
     p.bob += dt * 9;
     const mv = p.node.movements.find(m => m.arm === p.arm);
     const state = mv ? ctl.movementState(p.node, mv.id) : 'r';
-    const walkOK = p.node.sKind === 'ped' || state === 'r';
+    const walkOK = p.node.sKind === 'ped' && p.node.tKind === 'grn' && !p.node.preempt;
 
     if (p.phase === 'wait') {
       p.wait += dt;
@@ -92,7 +92,7 @@ function stepPeds(sim, dt) {
     for (const node of sim.net.nodes) {
       for (const arm of node.arms) {
         if (node.app[arm].virtual) continue;
-        if (Math.random() < rate * dt * 0.35) {
+        if (sim.peds.length < sim.cfg.pedMax && Math.random() < rate * dt * 0.35) {
           const c = counts[node.id + ':' + arm] || 0;
           const waiting = sim.peds.filter(x => x.phase === 'wait' && x.node === node && x.arm === arm).length;
           if (c + waiting < 7) {

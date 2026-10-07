@@ -16,7 +16,7 @@ const DEFAULTS = {
   patience: 75,           // seconds stuck before a driver gives up
   rtor: true,             // right turn on red permitted
   preemption: true,       // emergency vehicle preemption
-  seed: 0,
+  protectedTurns: true,
 };
 
 function createSim(opts) {
@@ -34,6 +34,7 @@ function createSim(opts) {
     history: [], histT: 0,
     incident: null, selected: null, ambulance: null,
   };
+  setProtected(sim, cfg.protectedTurns);
   setMode(sim, 'actuated');
   primeGates(sim);
   return sim;
@@ -50,7 +51,8 @@ function rebuild(sim, opts) {
   sim.cfg = fresh.cfg; sim.net = fresh.net;
   sim.vehicles = []; sim.peds = []; sim.pedCells = {}; sim.grid = new Map();
   sim.gateLegs = fresh.gateLegs;
-  sim.stats = fresh.stats; sim.history = [];
+  sim.stats = fresh.stats; sim.history = []; sim.histT = 0; sim.mark = 0;
+  sim.incident = null; sim.selected = null; sim.ambulance = null;
   sim.time = 0; sim.cycle = fresh.cycle;
   setMode(sim, sim.mode);
   warmup(sim, 30);
@@ -104,17 +106,18 @@ function legTail(leg) {
 /* ------------------------------------------------------------- incidents */
 
 function dropIncident(sim, where) {
-  if (!sim.vehicles.length) return null;
+  const candidates = sim.vehicles.filter(v => v.incident <= 0 && !v.em);
+  if (!candidates.length) return null;
   let v = null;
   if (where) {
     let bd = Infinity;
-    for (const c of sim.vehicles) {
+    for (const c of candidates) {
       const d = Math.hypot(c.x - where.x, c.y - where.y);
       if (d < bd && c.v < 40) { bd = d; v = c; }
     }
-    if (!v || bd > 90) v = sim.vehicles[(Math.random() * sim.vehicles.length) | 0];
+    if (!v || bd > 90) v = candidates[(Math.random() * candidates.length) | 0];
   } else {
-    v = sim.vehicles[(Math.random() * sim.vehicles.length) | 0];
+    v = candidates[(Math.random() * candidates.length) | 0];
   }
   v.incident = 26 + Math.random() * 16;
   v.v = 0;
@@ -123,20 +126,26 @@ function dropIncident(sim, where) {
 }
 
 function clearIncidents(sim) {
-  for (const v of sim.vehicles) v.incident = 0;
+  let count = 0;
+  for (const v of sim.vehicles) { if (v.incident > 0) count++; v.incident = 0; }
+  return count;
 }
 
 /* ------------------------------------------------------------- emergency */
 
 function sendAmbulance(sim) {
   if (!sim.gateLegs || !sim.gateLegs.length) return null;
-  const leg = sim.gateLegs[(Math.random() * sim.gateLegs.length) | 0].leg;
+  global.GridlockVeh.groupCars(sim);
+  const available = sim.gateLegs.filter(g => !legTail(g.leg) || legTail(g.leg).s >= 48);
+  if (!available.length) return null;
+  const leg = available[(Math.random() * available.length) | 0].leg;
   const v = global.GridlockVeh.newVehicle(sim, leg, {
     s: 0, v: 60, em: true, type: { k: 'amb', len: 34, w: 13, p: 0, vMul: 1.35, col: '#f5f7fa' },
     vmax: 120,
   });
   global.GridlockVeh.assignNext(sim, v);
   sim.vehicles.push(v);
+  sim.stats.spawned++;
   v.em = true;
   v.amb = true;
   sim.ambulance = v.id;
@@ -223,22 +232,50 @@ function setRoadOpen(sim, a, b, open, cls) {
 function resetLegs(sim) {
   for (const n of sim.net.all) { n.legCache.clear(); n.inLegs.length = 0; }
   N().pruneDeadEnds(sim.net);
-  sim.vehicles = [];
-  sim.peds = [];
-  primeGates(sim);
+  const veh = global.GridlockVeh;
+  sim.vehicles = sim.vehicles.filter(v => {
+    const old = v.leg;
+    let leg;
+    if (old.phase === 'gate') {
+      const n = old.target;
+      if (!n.active || !n.app[old.arriveArm]?.virtual) return false;
+      leg = veh.gateLeg(sim, n, old.arriveArm, Math.min(old.arriveLane, n.app[old.arriveArm].lanes - 1));
+    } else {
+      const n = old.from, mv = n.active && n.movements.find(m => m.id === old.mvId);
+      if (!mv || (old.target && !sim.net.edges.has(N().ekey(n, old.target)))) return false;
+      leg = veh.outboundLeg(sim, n, mv, Math.min(old.arriveLane, n.app[mv.arm].lanes - 1));
+    }
+    v.s = Math.min(leg.len - 4, v.s / old.len * leg.len); v.leg = leg;
+    veh.assignNext(sim, v); veh.sample(v);
+    return true;
+  });
+  sim.peds = sim.peds.filter(p => p.node.active && p.node.app[p.arm] && !p.node.app[p.arm].virtual);
+  for (const p of sim.peds) {
+    p.cw = global.GridlockPed.crosswalk(p.node, p.arm);
+    const a = p.side ? p.cw.a : p.cw.b, b = p.side ? p.cw.b : p.cw.a;
+    p.sx = a.x; p.sy = a.y; p.ex = b.x; p.ey = b.y;
+    p.x = a.x + (b.x - a.x) * p.u; p.y = a.y + (b.y - a.y) * p.u;
+  }
+  sim.pedCells = {};
+  setMode(sim, sim.mode);
+  primeGates(sim); veh.groupCars(sim); veh.rebuildGrid(sim);
 }
 
+function setNodeProtected(sim, n, on) {
+  n.protectedTurns = on;
+  N().buildStages(n);
+  n.stage = 0; n.pT = 0; n.sT = 0; n.prevStage = -1;
+  n.tKind = 'clr'; n.sKind = 'veh'; n.pending = 'veh';
+}
 function setProtected(sim, on) {
-  for (const n of sim.net.nodes) {
-    n.protectedTurns = on;
-    N().rebuildNode(sim.net, n);
-  }
+  sim.cfg.protectedTurns = on;
+  for (const n of sim.net.all) setNodeProtected(sim, n, on);
 }
 
 global.GRIDLOCK = null;
 global.GridlockSim = {
   createSim, rebuild, warmup, step, metrics, dropIncident, clearIncidents,
-  sendAmbulance, setMode, setRoadClass, setRoadOpen, setProtected, queueTotals, speedAvg,
+  sendAmbulance, setMode, setRoadClass, setRoadOpen, setProtected, setNodeProtected, queueTotals, speedAvg,
   DEFAULTS,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

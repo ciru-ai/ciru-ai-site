@@ -15,8 +15,9 @@ function movementState(node, mvId) {
   if (node.preempt) {
     if (!node.pAxis || !mvId) return 'r';
     const mv = node.movements.find(m => m.id === mvId);
-    if (!mv || mv.axis !== node.pAxis) return 'r';
-    return node.pSoft > 0 ? 'y' : 'g';
+    if (node.pSoft > 0) return node.pSoft > ALLRED && node.pPrev?.[mvId] === 'g' ? 'y' : 'r';
+    if (!mv || mv.axis !== node.pAxis || mv.ring !== node.pRing) return 'r';
+    return 'g';
   }
   const idx = node.stageOf[mvId];
   if (idx === undefined || idx < 0) return 'r';
@@ -31,11 +32,18 @@ function exitState(sim, v) {
   if (!node || !mvId) return 'g';
   const mv = node.movements.find(m => m.id === mvId);
   if (!mv) return 'g';
-  if (mv.m === 'R' && sim.cfg.rtor) {
-    // yield to pedestrians, otherwise proceed freely
-    return global.GridlockPed.occupied(sim, node, mv.arm) ? 'r' : 'g';
+  const state = movementState(node, mvId);
+  if (global.GridlockPed.occupied(sim, node, mv.arm)) return 'r';
+  if (mv.m === 'R' && sim.cfg.rtor && state === 'r' && node.sKind !== 'ped' && !node.preempt) {
+    const gap = v.leg.exitS - v.s;
+    if (gap < 9 && v.v < 1 && v.stoppedT >= 0.8) v.rtorGranted = node.id;
+    if (v.rtorGranted !== node.id) return 'r';
+    const crossing = sim.vehicles.some(o => o !== v && (
+      (o.leg.from === node && o.s < o.leg.boxEnd) ||
+      (o.leg.target === node && o.leg.exitS - o.s < 90 && o.v > 5 && movementState(node, o.mvId) === 'g')));
+    return crossing ? 'r' : 'g';
   }
-  return movementState(node, mvId);
+  return state;
 }
 
 /* --------------------------------------------------------------- stepping */
@@ -45,7 +53,13 @@ function stepSignals(sim, dt) {
   for (const node of sim.net.nodes) {
     if (sim.cfg.preemption && !node.preempt) {
       const req = preemptFor(sim, node);
-      if (req) { node.preempt = 1; node.pAxis = req.axis; node.pSoft = YELLOW; node.pRing = req.ring; }
+      if (req?.axis) {
+        node.pPrev = Object.fromEntries(node.movements.map(m => [m.id, movementState(node, m.id)]));
+        node.preempt = 1; node.pAxis = req.axis; node.pSoft = YELLOW + ALLRED; node.pRing = req.ring;
+      }
+    }
+    if (!sim.cfg.preemption && node.preempt) {
+      node.preempt = 0; node.pAxis = null; node.pHold = 0; node.tKind = 'clr'; node.pT = 0; node.pending = 'veh'; node.sKind = 'veh';
     }
     if (node.preempt) { stepPreempt(sim, node, dt); continue; }
 
@@ -59,17 +73,17 @@ function stepSignals(sim, dt) {
         continue;
       }
       const st = node.stages[node.stage];
-      const isLeft = st.rings.indexOf(1) >= 0;
+      const isLeft = st.rings.length === 1 && st.rings[0] === 1;
       const minG = isLeft ? 5 : 8;
       let maxG;
-      if (node.mode === 'fixed') {
+      if (node.mode === 'fixed' || node.mode === 'coordinated') {
         const share = sim.cycle / Math.max(1, node.vehStages);
         maxG = Math.max(minG, Math.round(share - YELLOW - ALLRED));
       } else {
         maxG = isLeft ? 15 : 42;
       }
       const demand = node.mode === 'fixed' ? 0 : (node.demand[st.i] || 0) + (node.queue[st.i] || 0) * 0.5;
-      const extend = demand > 0 && node.pT < maxG;
+      const extend = (node.mode !== 'actuated' || demand > 0) && node.pT < maxG;
       const forced = node.mode === 'coordinated' && coordDue(node, t);
       if (node.pT >= minG && (!extend || forced)) {
         const wantPed = node.ped && (node.pedCalls > 0 || t - node.lastPed > node.pedCycle);
@@ -102,9 +116,10 @@ function advance(sim, node, t) {
         node.stage = s; node.sKind = 'ped'; node.lastPed = t; s = -1; break;
       }
     }
-    if (s >= 0) { node.stage = s; node.sKind = 'veh'; }
+    if (s >= 0) { node.stage = node.mode === 'coordinated' ? coordStage(node, t) : s; node.sKind = 'veh'; }
   } else {
-    const s = pickStage(node, t);
+    let s = pickStage(node, t);
+    if (s < 0 && node.sKind === 'ped') s = 0;
     if (s >= 0) { node.stage = s; node.sKind = 'veh'; }
   }
   node.tKind = 'grn'; node.pT = 0; node.sT = 0;
@@ -129,11 +144,12 @@ function pickStage(node, t) {
 }
 
 /* coordinated mode: restart the cycle at the node's offset (progression) */
-function coordDue(node, t) {
+function coordStage(node, t) {
   const cyc = node.net.cycle;
   const phase = (((t - node.offset) % cyc) + cyc) % cyc;
-  return phase < 0.5;
+  return Math.min(node.vehStages - 1, Math.floor(phase / (cyc / node.vehStages)));
 }
+function coordDue(node, t) { return coordStage(node, t) !== node.stage; }
 
 function pedTime(node) {
   const widest = Math.max(44, node.maxLanes * N().LANEW[node.maxCls] + 22);

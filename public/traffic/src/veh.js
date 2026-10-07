@@ -47,8 +47,8 @@ function outboundLeg(sim, node, mv, arriveLane) {
   let leg = node.legCache.get(id);
   if (leg) return leg;
   const lanesX = node.app[mv.xa].lanes;
-  const xIdx = mv.m === 'L' ? 0 : mv.m === 'R' ? lanesX - 1 : Math.min(arriveLane, lanesX - 1);
-  const curve = t.sampleMv(node, mv);
+  const xIdx = (mv.m === 'L' || mv.m === 'U') ? 0 : mv.m === 'R' ? lanesX - 1 : Math.min(arriveLane, lanesX - 1);
+  const curve = t.sampleMv(node, mv, arriveLane);
   const nb = node.app[mv.xa].virtual ? null : t.neighborOf(sim.net, node, mv.xa);
 
   let pts, target = null, arriveArm = null, arriveLaneOut = xIdx, exitS;
@@ -71,7 +71,7 @@ function outboundLeg(sim, node, mv, arriveLane) {
     id, pts, len, phase: 'out', entryS: 0, exitS, target, from: node,
     arriveArm, arriveLane: arriveLaneOut, mvId: mv.id,
     boxEnd: curve[curve.length - 1].s,
-    conflicts: [], crosswalks: [], cls: node.app[mv.arm].cls, lanes: node.app[mv.arm].lanes,
+    conflicts: [], crosswalks: [], cls: node.app[mv.xa].cls, lanes: node.app[mv.xa].lanes,
   };
   for (const c of mv.conflicts) {
     leg.conflicts.push({ x: c.x, y: c.y, with: c.with, s: nearestS(pts, c.x, c.y) });
@@ -155,11 +155,13 @@ function newVehicle(sim, leg, opts) {
     mvId: null, wait: 0, moved: 0, trip: 0, stops: 0, stoppedT: 0,
     born: sim.time, incident: 0, em: !!opts.em, x: 0, y: 0, ang: 0,
   };
+  sample(v);
   return v;
 }
 
 /* pick the movement this vehicle will make at its target node */
 function assignNext(sim, v) {
+  v.rtorGranted = null;
   const node = v.leg.target;
   if (!node) { v.mvId = null; return null; }
   const lanes = node.app[v.leg.arriveArm].lanes;
@@ -286,6 +288,7 @@ function detect(sim) {
 
 /* bucket vehicles by leg so inflow can test the tail of a gate stub */
 function groupCars(sim) {
+  for (const g of sim.gateLegs || []) g.leg.cars = [];
   for (const v of sim.vehicles) {
     if (!v.leg.cars) v.leg.cars = [];
     v.leg.carsMark = v.leg.carsMark || 0;
@@ -310,7 +313,7 @@ function stepVehicles(sim, dt) {
 
     // 1 — car following
     const L = leaderOf(sim, v, 170);
-    if (L.lead) acc = Math.min(acc, accel(v, L.gap, L.lead.v - v.v));
+    if (L.lead) acc = Math.min(acc, accel(v, L.gap, v.v - L.lead.v));
     // 2 — conflict points inside the junction (committed cross traffic)
     if (v.leg.phase === 'out') {
       for (const c of v.leg.conflicts) {
@@ -327,7 +330,7 @@ function stepVehicles(sim, dt) {
       const gap = v.leg.exitS - v.s;
       if (gap > 0 && st !== 'g') {
         // dilemma zone: on yellow a driver already committed keeps going
-        const rush = st === 'y' && gap > v.v * v.v / (2 * B_DEC) + 6;
+        const rush = st === 'y' && gap <= v.v * v.v / (2 * B_DEC) + 6;
         if (!rush) {
           acc = Math.min(acc, stopAccel(v, gap));
           if (gap < 10 && v.v < 5) v.wait += dt;
@@ -352,12 +355,17 @@ function stepVehicles(sim, dt) {
       acc = Math.min(acc, stopAccel(v, g));
     }
 
-    if (v.em) acc = Math.max(acc, A_ACC * 1.1);
+    // Ambulances request a green; they still obey signals, queues and pedestrians.
     v.v = Math.max(0, Math.min(v.vmax, v.v + acc * dt));
     if (v.v < 5) v.stoppedT += dt;
     else { if (v.stoppedT > 0.6) v.stops++; v.stoppedT = 0; v.moved += dt; }
-    v.s += v.v * dt;
-    v.trip += v.v * dt;
+    const travel = v.v * dt;
+    v.s += travel;
+    // Enforce a red stop line even when one frame would overshoot it.
+    if (Number.isFinite(v.leg.exitS) && ctl.exitState(sim, v) === 'r' && v.s > v.leg.exitS - 3) {
+      v.s = Math.max(0, v.leg.exitS - 3); v.v = 0;
+    }
+    v.trip += travel;
   }
 
   // handoff / despawn
@@ -402,8 +410,8 @@ function zoneOpen(sim, v, c) {
   const cs = Math.cos(v.ang), sn = Math.sin(v.ang);
   const myDist = c.s - v.s;
   for (const o of neighbors(sim, c.x, c.y)) {
-    if (o === v || o.incident > 0 || o.leg === v.leg) continue;
-    if (Math.hypot(o.rx + o.len * 0.5 - c.x, o.ry + o.len * 0.5 - c.y) > 56) continue;
+    if (o === v || o.leg === v.leg) continue;
+    if (Math.hypot((o.rx + o.x) / 2 - c.x, (o.ry + o.y) / 2 - c.y) > 56) continue;
     const dx = o.x - v.x, dy = o.y - v.y;
     if (dx * cs + dy * sn < 2) continue;
     const turn = Math.abs(Math.atan2(Math.sin(o.ang - v.ang), Math.cos(o.ang - v.ang)));
@@ -425,7 +433,7 @@ function legRoom(sim, leg, fromS) {
     if (!p) return Infinity;
     for (const o of neighbors(sim, p.x, p.y)) {
       if (o.v > 12) continue;                        // flowing traffic clears
-      if (Math.hypot(o.rx + o.len * 0.5 - p.x, o.ry + o.len * 0.5 - p.y) < o.len * 0.5 + 8) return d;
+      if (Math.hypot((o.rx + o.x) / 2 - p.x, (o.ry + o.y) / 2 - p.y) < o.len * 0.5 + 8) return d;
     }
   }
   return Infinity;

@@ -23,7 +23,7 @@ const OUTV  = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const ACROSS = { N: 'S', E: 'W', S: 'N', W: 'E' };
 const EXIT = { T: { N: 'S', E: 'W', S: 'N', W: 'E' },
                R: { E: 'N', N: 'W', W: 'S', S: 'E' },
-               L: { E: 'S', N: 'E', W: 'N', S: 'W' } };
+               L: { E: 'S', N: 'E', W: 'N', S: 'W' }, U: { N: 'N', E: 'E', S: 'S', W: 'W' } };
 const GATE_D = 0.62;    // gate (map edge) distance as a fraction of a block
 const MERGE  = 40;      // junction exit point, past the stop line
 
@@ -127,7 +127,7 @@ function rebuildNode(net, node) {
     node.maxCls = Math.max(node.maxCls, e.cls);
     node.maxLanes = Math.max(node.maxLanes, e.lanes);
   }
-  node.rad = Math.max(30, Math.min(sp * 0.28, node.maxLanes * LANEW[node.maxCls] / 2 + 22));
+  node.rad = Math.max(30, Math.min(sp * 0.28, node.maxLanes * LANEW[node.maxCls] + 18));
 
   for (const arm of real) {
     const nb = neighborOf(net, node, arm);
@@ -138,7 +138,9 @@ function rebuildNode(net, node) {
   // virtual approach: no road on this side, but the opposite side has one.
   // Vehicles arrive from off-map here, and the corridor drains them again.
   for (const arm of ARMS) {
-    if (node.app[arm] || !node.app[ACROSS[arm]]) continue;
+    const o = OUTV[arm];
+    const nr = node.r + o[1], nc = node.c + o[0];
+    if ((nr >= 0 && nr < net.rows && nc >= 0 && nc < net.cols) || node.app[arm] || !node.app[ACROSS[arm]]) continue;
     const x = node.app[ACROSS[arm]];
     node.app[arm] = approachGeom(node, arm, x.cls, x.lanes);
     node.app[arm].virtual = true;
@@ -147,15 +149,16 @@ function rebuildNode(net, node) {
 
   for (const arm of node.arms) {
     const a = node.app[arm];
-    for (const m of ['T', 'L', 'R']) {
+    for (const m of ['T', 'L', 'R', 'U']) {
+      if (m === 'U' && node.arms.length !== 1) continue;
       const xa = EXIT[m][arm];
       // turns must land on a real road; going straight may leave the map
       if (!node.app[xa] || (node.app[xa].virtual && m !== 'T')) continue;
       if (a.virtual && m !== 'T') continue;
-      const lane = m === 'L' ? 0 : m === 'R' ? a.lanes - 1 : Math.min(1, a.lanes - 1);
+      const lane = (m === 'L' || m === 'U') ? 0 : m === 'R' ? a.lanes - 1 : Math.min(1, a.lanes - 1);
       node.movements.push({
         id: arm + m, arm, m, xa, lane,
-        ring: m === 'L' ? 1 : 0,
+        ring: (m === 'L' || m === 'U') ? 1 : 0,
         axis: (arm === 'N' || arm === 'S') ? 'NS' : 'EW',
         conflicts: [],
       });
@@ -201,17 +204,18 @@ function crossings(node, A, B) {
 }
 
 /* turn curve: stop line of the approach -> merge point in the exit corridor */
-function sampleMv(node, mv) {
-  const p0 = arrivePt(node, mv.arm, mv.lane, node.rad);
+function sampleMv(node, mv, arriveLane = mv.lane) {
+  const lane = (mv.m === 'T' || mv.m === 'U') ? Math.min(arriveLane, node.app[mv.arm].lanes - 1) : mv.lane;
+  const p0 = arrivePt(node, mv.arm, lane, node.rad);
   const lanesX = node.app[mv.xa].lanes;
-  const xIdx = mv.m === 'L' ? 0 : mv.m === 'R' ? lanesX - 1 : Math.min(mv.lane, lanesX - 1);
+  const xIdx = (mv.m === 'L' || mv.m === 'U') ? 0 : mv.m === 'R' ? lanesX - 1 : Math.min(lane, lanesX - 1);
   const p1 = departPt(node, mv.xa, xIdx, node.rad + MERGE);
   const a = node.app[mv.arm], u = OUTV[mv.xa];
   const k = mv.m === 'T' ? node.rad * 0.9
           : mv.m === 'R' ? Math.max(node.rad * 1.25, a.lw * 2.4)
           : node.rad * 2.2;
   const c0 = { x: p0.x - a.out[0] * k * 0.5, y: p0.y - a.out[1] * k * 0.5 };
-  const c1 = { x: p1.x + u[0] * k * 0.5, y: p1.y + u[1] * k * 0.5 };
+  const c1 = { x: p1.x - u[0] * k * 0.5, y: p1.y - u[1] * k * 0.5 };
   return curve(p0, c0, c1, p1).pts;
 }
 
@@ -220,7 +224,7 @@ function segCross(a, b, c, d) {
   if ((r1 > 0) === (r2 > 0)) return null;
   const r3 = ori(c, d, a), r4 = ori(c, d, b);
   if ((r3 > 0) === (r4 > 0)) return null;
-  const t = r1 / (r1 - r2);
+  const t = r3 / (r3 - r4);
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 function ori(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
@@ -299,20 +303,12 @@ function buildGrid(opts) {
   return net;
 }
 
-/* Recompute which nodes carry traffic: a node needs two live connections.
-   Runs after any topology edit; a pruned node wakes up again when a road
-   reopening gives it two connections again.  Edges to inactive nodes stay in
-   net.edges, they are simply invisible until the neighbour returns. */
+/* Keep connected roads selectable. A closure must not recursively erase
+   unrelated streets. A one-road junction gets a U-turn; entries exist only
+   at the city boundary, never on the road that the user just closed. */
 function pruneDeadEnds(net) {
-  for (const n of net.all) n.active = true;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    net.nodeMap = new Map(net.all.filter(n => n.active).map(n => [key(n.r, n.c), n]));
-    for (const n of net.all) {
-      if (n.active && countRoads(net, n) < 2) { n.active = false; changed = true; }
-    }
-  }
+  net.nodeMap = new Map(net.all.map(n => [key(n.r, n.c), n]));
+  for (const n of net.all) n.active = countRoads(net, n) > 0;
   net.nodes = net.all.filter(n => n.active);
   net.nodeMap = new Map(net.nodes.map(n => [key(n.r, n.c), n]));
   for (const n of net.nodes) rebuildNode(net, n);
@@ -377,6 +373,6 @@ global.GridlockNet = {
   SPEED, LANEW, ARMS, OUTV, ACROSS, EXIT, GATE_D, MERGE,
   key, nk, ekey, neighborOf, makeNode, rebuildNode, buildGrid, countRoads, pruneDeadEnds,
   approachGeom, arrivePt, departPt, curve, line, sampleMv,
-  setRoadClass, setRoadOpen, setLaneCount,
+  setRoadClass, setRoadOpen, setLaneCount, buildStages,
 };
 })(typeof window !== 'undefined' ? window : globalThis);
