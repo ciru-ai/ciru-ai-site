@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Block 1 Fixes</title>
+<style>
+  :root { --bg:#111; --fg:#eee; --muted:#9a9a9a; --card:#1b1b1b; --before:#e08a6a; --after:#7fd18b; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 24px; }
+  section { background:var(--card); border-radius:10px; padding:16px; margin-bottom:20px; }
+  h2 { font-size:18px; margin:0 0 6px; }
+  ul { margin:0 0 12px; padding-left:20px; color:#ccc; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } }
+  .label { font-size:14px; font-weight:600; margin-bottom:4px; }
+  .b { color:var(--before); } .a { color:var(--after); }
+  video { width:100%; border-radius:6px; background:#000; display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Block 1: your notes, fixed</h1>
+  <p class="lead">Each pair shows the old version next to the fix, over the same stretch of film. Everything after 1:22 is unchanged. If any fix is worse, say which number and I'll put the old one back.</p>
+
+  <section>
+    <h2>1 · 0:14–0:31 · Stray voice, Corven's first look, soldiers yelling</h2>
+    <ul>
+      <li>0:18: the stray voice is removed. The narration is untouched.</li>
+      <li>0:20: Corven re-rendered at full quality from the same starting image, with his order lip-synced.</li>
+      <li>0:28: the soldiers' yelling after his order is gone.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="label b">Before</div><video controls preload="metadata" src="m1-v16.mp4"></video></div>
+      <div><div class="label a">After</div><video controls preload="metadata" src="m1-v17.mp4"></video></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · 0:30–0:41 · Tomas falls; his mother's cry</h2>
+    <ul>
+      <li>The dubbed-in "Tomas!" is gone. You now hear her own crying while her mouth is open, and her scream as she bends to him.</li>
+      <li>A stray "Let me go!" was also removed.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="label b">Before</div><video controls preload="metadata" src="m2-v16.mp4"></video></div>
+      <div><div class="label a">After</div><video controls preload="metadata" src="m2-v17.mp4"></video></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · 0:39–0:53 · The boy on the ground</h2>
+    <ul>
+      <li>Re-rendered: one small Tomas, the same boy as the fall, stays the same size the whole time.</li>
+      <li>No more "Rook! Rook!": nobody calls out.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="label b">Before</div><video controls preload="metadata" src="m3-v16.mp4"></video></div>
+      <div><div class="label a">After</div><video controls preload="metadata" src="m3-v17.mp4"></video></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4 · 0:58–1:22 · Gate escape and Corven at the gate</h2>
+    <ul>
+      <li>Gate escape re-rendered closer in, so faces are larger and fully formed.</li>
+      <li>Elara faces us and waves people on in the direction they walk.</li>
+      <li>Corven at the gate is a new full-quality shot instead of a blown-up crop. Elara keeps her back to us.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="label b">Before</div><video controls preload="metadata" src="m4-v16.mp4"></video></div>
+      <div><div class="label a">After</div><video controls preload="metadata" src="m4-v17.mp4"></video></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Full Block 1 v17 (4:36)</h2>
+    <video controls preload="metadata" src="Find-the-Queen-Block1-v17.mp4"></video>
+  </section>
+</main>
+</body>
+</html>
