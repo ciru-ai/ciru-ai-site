@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Block 1 Fall Scene</title>
+<style>
+  :root { --bg:#111; --fg:#eee; --muted:#9a9a9a; --card:#1b1b1b; --before:#e08a6a; --after:#7fd18b; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 24px; }
+  section { background:var(--card); border-radius:10px; padding:16px; margin-bottom:20px; }
+  h2 { font-size:18px; margin:0 0 6px; }
+  ol, ul { margin:0 0 12px; padding-left:22px; color:#ccc; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } }
+  .label { font-size:14px; font-weight:600; margin-bottom:4px; }
+  .b { color:var(--before); } .a { color:var(--after); }
+  video { width:100%; border-radius:6px; background:#000; display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Block 1: the falling-boy scene, rebuilt</h1>
+  <p class="lead">Rebuilt from new source images, not patched. It now runs about 55 seconds instead of 30, with one Tomas, one mother and one Elara throughout.</p>
+
+  <section>
+    <h2>Old vs new (from Corven's order to the gate)</h2>
+    <ol>
+      <li>The crowd tears Tomas from his mother's dress.</li>
+      <li>He runs crying "Mama!" and falls in the mud. He stays the same small boy.</li>
+      <li>His mother turns back and screams "Tomas!" (lip-synced).</li>
+      <li>In the column, Elara turns and sees him.</li>
+      <li>A burning beam sags over him.</li>
+      <li>She shoves out of the ranks and runs.</li>
+      <li>She hauls him clear as the beam crashes down where he was.</li>
+      <li>"I've got you. Run to your mother." He runs.</li>
+      <li>He reaches his mother and they hurry off together, then the gate escape.</li>
+    </ol>
+    <div class="pair">
+      <div><div class="label b">Before (v17)</div><video controls preload="metadata" src="fall-old.mp4"></video></div>
+      <div><div class="label a">After (v18)</div><video controls preload="metadata" src="fall-new.mp4"></video></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Full Block 1 v18 (4:55)</h2>
+    <p>Everything else is the same as v17. Still being worked on: Elara's face in the camp scenes and the market scene in Block 2.</p>
+    <video controls preload="metadata" src="Find-the-Queen-Block1-v18.mp4"></video>
+  </section>
+</main>
+</body>
+</html>
