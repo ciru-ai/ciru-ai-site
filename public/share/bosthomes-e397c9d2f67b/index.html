@@ -122,12 +122,12 @@ h2.display em, h1.display em{font-style:italic;font-weight:300;color:var(--green
 
 .list{list-style:none;display:flex;flex-direction:column}
 .list li{
-  display:grid;grid-template-columns:26px 1fr;gap:16px;
-  padding:15px 0;border-top:.5px solid var(--hair);
+  display:block;position:relative;
+  padding:15px 0 15px 42px;border-top:.5px solid var(--hair);
   font-size:15px;color:var(--ink-dim);line-height:1.55;
 }
 .list li:last-child{border-bottom:.5px solid var(--hair)}
-.list li::before{content:"—";color:var(--green);font-family:var(--mono);font-size:12px;margin-top:2px}
+.list li::before{content:"—";position:absolute;left:0;top:17px;color:var(--green);font-family:var(--mono);font-size:12px;margin-top:0}
 .list li strong{color:var(--ink);font-weight:500}
 .list li em{color:var(--cream);font-style:normal;border-bottom:.5px solid var(--hair-green)}
 

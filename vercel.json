@@ -69,6 +69,16 @@
       ],
       "destination": "https://x.com/i/chat/group_join/g2059210683468702051/3EHdePkCLV",
       "permanent": false
+    },
+    {
+      "source": "/bosthomes",
+      "destination": "/share/bosthomes-e397c9d2f67b/",
+      "permanent": false
+    },
+    {
+      "source": "/bosthomes/",
+      "destination": "/share/bosthomes-e397c9d2f67b/",
+      "permanent": false
     }
   ],
   "functions": {
