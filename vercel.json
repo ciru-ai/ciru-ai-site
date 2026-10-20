@@ -13,6 +13,14 @@
   ],
   "rewrites": [
     {
+      "source": "/btc",
+      "destination": "/btc.mp4"
+    },
+    {
+      "source": "/btc/",
+      "destination": "/btc.mp4"
+    },
+    {
       "source": "/traffic",
       "destination": "/traffic/index.html"
     },
