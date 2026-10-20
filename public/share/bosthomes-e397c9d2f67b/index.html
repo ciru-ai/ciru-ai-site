@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Ciru Labs — Private AI for Bost Custom Homes</title>
+<meta name="description" content="A confidential briefing: three private AI solutions for estimating and project management, prepared by Ciru Labs for Bost Custom Homes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c0a;
+  --bg-raise:#0e110e;
+  --ink:#ecefe9;
+  --ink-dim:#9aa39a;
+  --ink-faint:#5c645d;
+  --green:#35f598;
+  --green-deep:#0f8f52;
+  --green-dim:rgba(53,245,152,.55);
+  --green-ghost:rgba(53,245,152,.10);
+  --hair:rgba(236,239,233,.13);
+  --hair-green:rgba(53,245,152,.28);
+  --cream:#e9e2d2;
+  --serif:"Fraunces", Georgia, serif;
+  --sans:"Inter", -apple-system, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  font-size:16px;
+  line-height:1.5;
+}
+::selection{background:var(--green);color:#04140b}
+
+/* ---------- global chrome ---------- */
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--green);z-index:60;transition:transform .7s var(--ease)}
+header.chrome{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  height:64px;padding:0 40px;
+  border-bottom:.5px solid var(--hair);
+  background:linear-gradient(to bottom, rgba(10,12,10,.92), rgba(10,12,10,.75));
+  backdrop-filter:blur(8px);
+}
+.brand{display:flex;align-items:baseline;gap:14px;text-decoration:none;color:var(--ink)}
+.brand .wordmark{font-family:var(--mono);font-weight:500;font-size:15px;letter-spacing:.22em;text-transform:uppercase}
+.brand .wordmark em{font-style:normal;color:var(--green)}
+.brand .sub{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+.chrome .meta{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);display:flex;gap:28px;align-items:center}
+.chrome .meta .dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green-dim);display:inline-block;margin-right:8px;vertical-align:1px}
+
+footer.chrome{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;padding:0 40px;
+  border-top:.5px solid var(--hair);
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);
+  background:linear-gradient(to top, rgba(10,12,10,.92), rgba(10,12,10,.7));
+  backdrop-filter:blur(8px);
+}
+footer.chrome .keys{display:flex;gap:18px;align-items:center}
+.keyhint{display:inline-flex;align-items:center;gap:8px}
+.keyhint kbd{border:.5px solid var(--hair);padding:2px 7px;font-family:var(--mono);font-size:10px;color:var(--ink-dim);border-radius:2px}
+#counter{color:var(--ink)}
+#counter b{color:var(--green);font-weight:500}
+
+/* film grain */
+body::after{
+  content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- deck ---------- */
+#deck{position:fixed;inset:0}
+.slide{
+  position:absolute;inset:0;
+  display:grid;grid-template-rows:1fr;
+  padding:110px 7vw 96px;
+  visibility:hidden;opacity:0;
+}
+.slide.active{visibility:visible;opacity:1}
+.slide .inner{max-width:1240px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;height:100%}
+
+/* entrance choreography */
+.slide .rise{opacity:0;transform:translateY(26px)}
+.slide.active .rise{animation:rise .9s var(--ease) forwards;animation-delay:calc(var(--i,0)*110ms + 120ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.slide.exit .rise{transition:opacity .28s ease, transform .28s ease;opacity:0;transform:translateY(-14px)}
+
+/* ---------- shared type ---------- */
+.kicker{
+  font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--green);display:flex;align-items:center;gap:14px;margin-bottom:26px;
+}
+.kicker::before{content:"";width:34px;height:.5px;background:var(--hair-green)}
+.kicker .num{color:var(--ink-faint)}
+h1.display,h2.display{
+  font-family:var(--serif);font-weight:300;letter-spacing:-.015em;
+  line-height:1.02;color:var(--ink);
+}
+h2.display{font-size:clamp(38px,4.6vw,64px);max-width:16ch}
+h2.display em, h1.display em{font-style:italic;font-weight:300;color:var(--green)}
+.lede{font-size:clamp(16px,1.35vw,19px);color:var(--ink-dim);max-width:58ch;line-height:1.65}
+.lede strong{color:var(--ink);font-weight:500}
+.mono-label{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint)}
+.value-line{
+  font-family:var(--serif);font-size:clamp(20px,1.9vw,27px);font-weight:300;font-style:italic;
+  color:var(--cream);line-height:1.4;
+}
+.hr{height:.5px;background:var(--hair);width:100%}
+
+/* two-column solution layout */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:start;margin-top:8px}
+@media(max-width:900px){.cols{grid-template-columns:1fr;gap:36px}}
+
+.list{list-style:none;display:flex;flex-direction:column}
+.list li{
+  display:grid;grid-template-columns:26px 1fr;gap:16px;
+  padding:15px 0;border-top:.5px solid var(--hair);
+  font-size:15px;color:var(--ink-dim);line-height:1.55;
+}
+.list li:last-child{border-bottom:.5px solid var(--hair)}
+.list li::before{content:"—";color:var(--green);font-family:var(--mono);font-size:12px;margin-top:2px}
+.list li strong{color:var(--ink);font-weight:500}
+.list li em{color:var(--cream);font-style:normal;border-bottom:.5px solid var(--hair-green)}
+
+.problem-box{border-left:.5px solid var(--hair-green);padding-left:22px}
+.problem-box .mono-label{color:var(--green);margin-bottom:10px;display:block}
+.problem-box p{color:var(--ink-dim);font-size:15px;line-height:1.65}
+
+/* ---------- cover ---------- */
+#s-cover{grid-template-rows:1fr auto}
+.cover-stage{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%}
+.cover-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:34px;display:flex;gap:16px;align-items:center}
+.cover-eyebrow .rule{width:44px;height:.5px;background:var(--hair-green)}
+h1.display{font-size:clamp(52px,7.2vw,108px)}
+h1.display .thin{color:var(--ink-dim)}
+.cover-sub{margin-top:34px;display:flex;gap:5vw;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+.cover-sub .lede{max-width:46ch}
+.cover-facts{display:flex;gap:0;border:.5px solid var(--hair)}
+.cover-facts div{padding:14px 22px;border-right:.5px solid var(--hair)}
+.cover-facts div:last-child{border-right:none}
+.cover-facts .mono-label{display:block;margin-bottom:6px}
+.cover-facts .v{font-family:var(--mono);font-size:13px;color:var(--ink)}
+#blueprint{position:absolute;right:-2vw;top:50%;transform:translateY(-54%);width:min(44vw,620px);opacity:.9;pointer-events:none}
+@media(max-width:1100px){#blueprint{opacity:.28}}
+#blueprint path, #blueprint line, #blueprint circle, #blueprint rect, #blueprint polyline{
+  stroke:var(--green);stroke-width:1;fill:none;opacity:.85;
+}
+#blueprint .dim{stroke:var(--ink-faint);stroke-width:.5;opacity:.7}
+#blueprint text{font-family:var(--mono);font-size:9px;fill:var(--ink-faint);stroke:none;letter-spacing:.12em}
+#blueprint .node{fill:var(--green);stroke:none}
+#blueprint .draw{stroke-dasharray:1200;stroke-dashoffset:1200}
+.slide.active #blueprint .draw{animation:draw 2.6s var(--ease) forwards;animation-delay:.5s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.slide.active #blueprint .node{animation:nodeIn .6s ease forwards;animation-delay:2.4s;opacity:0}
+@keyframes nodeIn{to{opacity:1}}
+.scrollcue{position:absolute;bottom:0;left:0;font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--ink-faint);text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.scrollcue::after{content:"";width:.5px;height:38px;background:linear-gradient(var(--green),transparent);animation:cue 1.8s ease infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---------- big picture ---------- */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);border:.5px solid var(--hair);margin-top:44px}
+@media(max-width:900px){.tri{grid-template-columns:1fr}}
+.tri .cell{padding:30px 28px 34px;border-right:.5px solid var(--hair);position:relative}
+.tri .cell:last-child{border-right:none}
+@media(max-width:900px){.tri .cell{border-right:none;border-bottom:.5px solid var(--hair)}.tri .cell:last-child{border-bottom:none}}
+.tri .idx{font-family:var(--mono);font-size:11px;color:var(--green);letter-spacing:.2em;margin-bottom:44px;display:flex;justify-content:space-between}
+.tri .idx .tag{color:var(--ink-faint)}
+.tri h3{font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.25;margin-bottom:12px}
+.tri p{font-size:14px;color:var(--ink-dim);line-height:1.6}
+.tri .cell::after{content:"";position:absolute;left:28px;bottom:0;width:34px;height:2px;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.tri .cell:hover::after{transform:scaleX(1)}
+
+/* ---------- mock interfaces ---------- */
+.mock{
+  border:.5px solid var(--hair);background:var(--bg-raise);
+  font-size:14px;position:relative;
+}
+.mock .titlebar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;border-bottom:.5px solid var(--hair);
+  font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);
+}
+.mock .titlebar .live{color:var(--green)}
+.mock .titlebar .live::before{content:"●";margin-right:8px;font-size:8px;animation:pulse 1.6s ease infinite}
+@keyframes pulse{50%{opacity:.25}}
+.mock .body{padding:22px}
+
+/* corner ticks on framed mocks */
+.frame{position:relative}
+.frame::before,.frame::after,
+.frame .tick-b::before,.frame .tick-b::after{
+  content:"";position:absolute;width:9px;height:9px;border:.5px solid var(--hair-green);
+}
+.frame::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+.frame::after{top:-1px;right:-1px;border-left:none;border-bottom:none}
+.frame .tick-b::before{bottom:-1px;left:-1px;border-right:none;border-top:none}
+.frame .tick-b::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+
+/* chat demo */
+.chat-q{
+  font-family:var(--mono);font-size:14px;color:var(--ink);
+  padding:16px 18px;border:.5px solid var(--hair-green);background:var(--green-ghost);
+  line-height:1.6;
+}
+.chat-q .prompt{color:var(--green);margin-right:10px}
+.caret{display:inline-block;width:8px;height:16px;background:var(--green);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chat-a{margin-top:16px;padding-top:16px;border-top:.5px dashed var(--hair)}
+.chat-a .answer{font-size:15px;color:var(--ink);line-height:1.65}
+.chat-a .answer b{color:var(--green);font-weight:500}
+.revline{display:flex;align-items:center;gap:0;margin:22px 0 8px;font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.08em}
+.revline .pt{display:flex;flex-direction:column;gap:7px;flex:1}
+.revline .pt .b{width:7px;height:7px;border-radius:50%;border:1px solid var(--green)}
+.revline .pt.on .b{background:var(--green);box-shadow:0 0 10px var(--green-dim)}
+.revline .pt .ln{height:.5px;background:var(--hair-green);margin-top:3px;margin-right:0}
+.src{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.src a{
+  display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink-dim);
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:9px 12px;border:.5px solid var(--hair);
+  transition:border-color .25s,color .25s;
+}
+.src a:hover{border-color:var(--hair-green);color:var(--ink)}
+.src a .arrow{color:var(--green)}
+.src a .kind{color:var(--ink-faint);margin-left:auto;font-size:9px;letter-spacing:.18em}
+
+/* estimating demo */
+.est-table{width:100%;border-collapse:collapse;font-size:13px}
+.est-table th{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);
+  text-align:left;padding:10px 12px;border-bottom:.5px solid var(--hair-green);font-weight:400;
+}
+.est-table td{padding:13px 12px;border-bottom:.5px solid var(--hair);color:var(--ink-dim);vertical-align:middle}
+.est-table tr:hover td{background:rgba(53,245,152,.04)}
+.est-table td.job{color:var(--ink);font-weight:500}
+.est-table td.num{font-family:var(--mono);color:var(--ink)}
+.est-table .rangebar{position:relative;display:inline-block;height:5px;background:rgba(236,239,233,.14);width:120px;vertical-align:middle}
+.est-table .rangebar i{position:absolute;top:0;bottom:0;background:rgba(53,245,152,.18);border-left:1px solid var(--green);border-right:1px solid var(--green)}
+.est-table .rangebar b{position:absolute;top:-3px;width:2px;height:10px;background:var(--green)}
+.tag-sm{font-family:var(--mono);font-size:9px;letter-spacing:.14em;padding:3px 7px;border:.5px solid var(--hair);color:var(--ink-faint);text-transform:uppercase;white-space:nowrap}
+.tag-sm.g{border-color:var(--hair-green);color:var(--green)}
+.btn-row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:14px;flex-wrap:wrap}
+.btn{
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:#04140b;background:var(--green);border:none;padding:12px 20px;cursor:pointer;
+  display:inline-flex;gap:10px;align-items:center;transition:box-shadow .3s;
+}
+.btn:hover{box-shadow:0 0 24px var(--green-dim)}
+.btn.ghost{background:transparent;color:var(--green);border:.5px solid var(--hair-green)}
+.btn.ghost:hover{box-shadow:none;background:var(--green-ghost)}
+
+/* dashboard demo */
+.alert{
+  display:grid;grid-template-columns:10px 1fr auto;gap:18px;align-items:center;
+  padding:17px 4px;border-bottom:.5px solid var(--hair);
+}
+.alert:last-child{border-bottom:none}
+.alert .sev{width:8px;height:8px;border-radius:50%;margin-left:2px}
+.sev.high{background:var(--green);box-shadow:0 0 10px var(--green-dim)}
+.sev.med{background:#c9b571}
+.sev.low{background:var(--ink-faint)}
+.alert .proj{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--green);text-transform:uppercase;margin-bottom:5px}
+.alert .issue{font-size:15px;color:var(--ink)}
+.alert .act{font-size:12.5px;color:var(--ink-dim);margin-top:4px}
+.alert .act b{color:var(--cream);font-weight:500}
+.alert .actions{display:flex;gap:8px}
+.alert .actions button{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  background:transparent;border:.5px solid var(--hair);color:var(--ink-dim);padding:7px 12px;cursor:pointer;transition:all .25s;
+}
+.alert .actions button:hover{border-color:var(--hair-green);color:var(--green)}
+.alert.resolved{opacity:.35}
+.alert.resolved .issue{text-decoration:line-through}
+.dash-stats{display:flex;border:.5px solid var(--hair);margin-bottom:0}
+.dash-stats div{flex:1;padding:14px 18px;border-right:.5px solid var(--hair)}
+.dash-stats div:last-child{border-right:none}
+.dash-stats .n{font-family:var(--serif);font-size:30px;color:var(--ink);line-height:1}
+.dash-stats .n em{font-style:normal;color:var(--green)}
+.dash-stats .l{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);margin-top:7px}
+
+/* ---------- workflow ---------- */
+.flow{display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:stretch;margin-top:40px}
+@media(max-width:900px){.flow{grid-template-columns:1fr}.flow .conn{transform:rotate(90deg);height:44px}}
+.flow .step{border:.5px solid var(--hair);padding:24px 22px;background:var(--bg-raise)}
+.flow .step .mono-label{color:var(--green);margin-bottom:12px;display:block}
+.flow .step h4{font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:8px}
+.flow .step p{font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.flow .conn{display:flex;align-items:center;justify-content:center}
+.flow .conn svg{width:26px;height:12px;stroke:var(--green);fill:none;stroke-width:1.2}
+.email-card{
+  border:.5px solid var(--hair);background:var(--bg-raise);padding:18px 20px;margin-top:36px;
+  display:flex;gap:18px;align-items:center;font-size:13.5px;color:var(--ink-dim);
+}
+.email-card .mono-label{color:var(--green)}
+.email-card b{color:var(--ink);font-weight:500}
+
+/* ---------- rollout ---------- */
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:.5px solid var(--hair);margin-top:40px}
+@media(max-width:900px){.phases{grid-template-columns:1fr}}
+.phase{padding:28px;border-right:.5px solid var(--hair);position:relative}
+.phase:last-child{border-right:none}
+@media(max-width:900px){.phase{border-right:none;border-bottom:.5px solid var(--hair)}}
+.phase .ph{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-faint);text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:20px}
+.phase .ph b{color:var(--green);font-weight:400}
+.phase h4{font-family:var(--serif);font-weight:400;font-size:22px;margin-bottom:10px}
+.phase p{font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.pilot-note{display:flex;gap:16px;align-items:baseline;margin-top:30px;padding:16px 0;border-top:.5px solid var(--hair-green)}
+.pilot-note .mono-label{color:var(--green);flex-shrink:0}
+.pilot-note p{color:var(--ink-dim);font-size:14.5px}
+.pilot-note b{color:var(--ink);font-weight:500}
+
+/* ---------- closing ---------- */
+#s-close .inner{justify-content:center}
+.bigquote{
+  font-family:var(--serif);font-weight:300;font-size:clamp(28px,3.4vw,46px);line-height:1.3;max-width:24ch;letter-spacing:-.01em;
+}
+.bigquote em{font-style:italic;color:var(--green)}
+.bigquote .qmark{color:var(--hair-green);font-size:1.4em;line-height:0;vertical-align:-.1em;margin-right:.05em}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:.5px solid var(--hair);margin-top:48px}
+@media(max-width:800px){.qgrid{grid-template-columns:1fr}}
+.qgrid .q{padding:22px 24px;border-right:.5px solid var(--hair);font-size:15px;color:var(--ink-dim);display:flex;gap:14px;align-items:baseline;transition:background .3s,color .3s;cursor:default}
+.qgrid .q:last-child{border-right:none}
+@media(max-width:800px){.qgrid .q{border-right:none;border-bottom:.5px solid var(--hair)}}
+.qgrid .q:hover{background:var(--green-ghost);color:var(--ink)}
+.qgrid .q::before{content:"?";font-family:var(--mono);color:var(--green);font-size:12px}
+.close-cta{margin-top:44px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.close-cta .mono-label a{color:var(--ink);text-decoration:none;border-bottom:.5px solid var(--hair-green);padding-bottom:2px}
+
+/* section divider (solution intros) */
+.sol-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.bignum{
+  font-family:var(--serif);font-weight:300;font-size:clamp(110px,15vw,220px);line-height:.8;
+  color:transparent;-webkit-text-stroke:.5px var(--hair-green);
+}
+.bignum b{font-weight:300;color:var(--green);-webkit-text-stroke:0;font-size:.22em;vertical-align:2.6em;font-family:var(--mono);letter-spacing:.2em}
+
+/* nav arrows */
+.navzone{position:fixed;top:64px;bottom:56px;width:7vw;z-index:40;cursor:pointer}
+.navzone.left{left:0}.navzone.right{right:0}
+.navzone span{
+  position:absolute;top:50%;font-family:var(--mono);font-size:16px;color:var(--ink-faint);
+  opacity:0;transition:opacity .3s,transform .3s;
+}
+.navzone.left span{left:18px;transform:translateX(-6px)}
+.navzone.right span{right:18px;transform:translateX(6px)}
+.navzone:hover span{opacity:1;transform:none}
+
+@media(max-width:700px){
+  header.chrome,footer.chrome{padding:0 20px}
+  .chrome .hide-m{display:none}
+  .slide{padding:96px 6vw 90px}
+  .navzone{display:none}
+  footer.chrome .keys{display:none}
+}
+
+/* Meeting-demo QA: preserve the deck while allowing all content to be reached. */
+.slide{display:block;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.slide .inner{height:auto;min-height:100%;min-width:0;flex-shrink:0}
+.slide .inner>*{flex-shrink:0}
+.cols>*,.mock,.mock .body{min-width:0}
+.table-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.est-table{min-width:720px}
+.demo-notice{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.06em;padding:9px 18px;border-bottom:.5px solid var(--hair-green);line-height:1.6}
+.slide-controls{display:flex;gap:8px;align-items:center}
+.slide-controls button{background:transparent;border:1px solid var(--hair);color:var(--green);font:inherit;padding:7px 10px;cursor:pointer}
+.navzone{border:0;background:transparent}
+:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+dialog{position:fixed;inset:0;margin:auto;width:min(680px,92vw);max-height:85dvh;overflow:auto;padding:28px;background:var(--bg-raise);color:var(--ink);border:1px solid var(--hair-green);font:inherit}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog h3{font-family:var(--serif);font-size:28px;margin:16px 0}
+dialog p{white-space:pre-line;color:var(--ink-dim);line-height:1.7;margin-bottom:24px}
+@media(max-width:900px),(max-height:800px){
+ .slide .inner,#s-close .inner{justify-content:flex-start}
+ .cover-stage{height:auto;min-height:100%}
+ .slide{padding-top:92px;padding-bottom:92px}
+ .sol-hero .bignum{display:none}
+}
+@media(max-width:700px){
+ header.chrome{gap:15px}
+ .chrome .meta{font-size:8px;letter-spacing:.08em;max-width:42%;text-align:right}
+ .brand .wordmark{font-size:12px;letter-spacing:.13em}
+ footer.chrome{font-size:8px;letter-spacing:.08em;gap:10px}
+ #section-label{max-width:35%}
+ h1.display{font-size:clamp(38px,8vw,52px)}
+ .display{overflow-wrap:anywhere}
+ .cover-facts{flex-wrap:wrap}
+ .cover-facts div{padding:12px;flex:1}
+ .cover-eyebrow{font-size:9px;letter-spacing:.16em}
+ .src a{flex-wrap:wrap;overflow-wrap:anywhere}
+ .src a .kind{margin-left:0}
+ .mock .titlebar{gap:12px;flex-wrap:wrap;letter-spacing:.08em}
+ .alert{grid-template-columns:10px 1fr;gap:12px}
+ .alert .actions{grid-column:2}
+ .pilot-note,.email-card{flex-direction:column;align-items:flex-start}
+ .close-cta .btn{font-size:9px;letter-spacing:.08em}
+}
+@media(max-height:1000px){.scrollcue{display:none}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+}
+
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="chrome">
+  <a class="brand" href="#0">
+    <span class="wordmark">CIRU<em>.</em>LABS</span>
+    <span class="sub hide-m">Inference · Agents · Automation</span>
+  </a>
+  <div class="meta">
+    <span class="hide-m"><span class="dot"></span>Private briefing</span>
+    <span>Prepared for Bost Custom Homes</span>
+  </div>
+</header>
+
+<main id="deck"></main>
+
+<footer class="chrome">
+  <span id="section-label">Cover</span>
+  <span class="slide-controls"><button id="mobile-prev" type="button" aria-label="Previous slide">←</button><span id="counter"><b>01</b> / 14</span><button id="mobile-next" type="button" aria-label="Next slide">→</button></span>
+  <span class="keys">
+    <span class="keyhint"><kbd>←</kbd><kbd>→</kbd> navigate</span>
+    <span class="keyhint"><kbd>Home</kbd> start</span>
+  </span>
+</footer>
+
+<button type="button" aria-label="Previous slide, left edge" class="navzone left" id="navL"><span>←</span></button>
+<button type="button" aria-label="Next slide, right edge" class="navzone right" id="navR"><span>→</span></button>
+
+<dialog id="sample-dialog" aria-labelledby="sample-title">
+<div class="mono-label" style="color:var(--green)">Illustrative demo · sample data · not connected to Microsoft 365</div>
+<h3 id="sample-title"></h3><p id="sample-body"></p><button class="btn" id="sample-close" type="button">Close sample</button>
+</dialog>
+<script>
+/* ============================================================
+   CIRU LABS × BOST CUSTOM HOMES — deck engine + content
+   ============================================================ */
+const slides = [
+/* ---------------- 01 COVER ---------------- */
+{label:"Cover", html:`
+<section class="slide" id="s-cover">
+  <div class="inner">
+    <div class="cover-stage">
+      <svg id="blueprint" viewBox="0 0 640 460" aria-hidden="true">
+        <g class="dim">
+          <line x1="60" y1="418" x2="580" y2="418"/><line x1="60" y1="410" x2="60" y2="426"/><line x1="580" y1="410" x2="580" y2="426"/>
+          <text x="300" y="440">18.4 M — MAIN ELEVATION</text>
+          <line x1="596" y1="120" x2="596" y2="418"/><text x="606" y="270" transform="rotate(90 606 270)">7.2 M</text>
+          <text x="60" y="40">BOST / PROJECT ATLAS — SHEET A-101</text>
+          <text x="470" y="40">SCALE 1:50</text>
+        </g>
+        <g class="draw">
+          <polyline points="90,418 90,240 320,120 550,240 550,418"/>
+          <line x1="60" y1="418" x2="580" y2="418"/>
+          <polyline points="320,120 320,418"/>
+          <rect x="130" y="280" width="90" height="138"/>
+          <rect x="360" y="270" width="140" height="90"/>
+          <line x1="360" y1="315" x2="500" y2="315"/><line x1="430" y1="270" x2="430" y2="360"/>
+          <polyline points="250,418 250,300 290,300 290,418"/>
+          <circle cx="320" cy="120" r="10"/>
+          <line x1="150" y1="240" x2="150" y2="180"/><circle cx="150" cy="172" r="6"/>
+          <line x1="490" y1="240" x2="490" y2="180"/><circle cx="490" cy="172" r="6"/>
+        </g>
+        <circle class="node" cx="320" cy="120" r="3"/>
+        <circle class="node" cx="90" cy="240" r="3"/>
+        <circle class="node" cx="550" cy="240" r="3"/>
+        <circle class="node" cx="250" cy="300" r="3"/>
+      </svg>
+      <div class="cover-eyebrow rise" style="--i:0"><span class="rule"></span>Confidential briefing — October 2026</div>
+      <h1 class="display rise" style="--i:1">Private AI for the<br><em>craft</em> of building.<br><span class="thin">Find it. Price it. Act on it.</span></h1>
+      <div class="cover-sub rise" style="--i:2">
+        <p class="lede">Three deployable, locally-hosted AI services for estimating and project management — designed around the way <strong>Bost Custom Homes</strong> already works in Microsoft 365.</p>
+        <div class="cover-facts">
+          <div><span class="mono-label">Presented by</span><span class="v">Ciru Labs</span></div>
+          <div><span class="mono-label">Prepared for</span><span class="v">Bost Custom Homes</span></div>
+          <div><span class="mono-label">Format</span><span class="v">Live briefing</span></div>
+        </div>
+      </div>
+      <div class="scrollcue rise" style="--i:3">Advance</div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 02 CONTEXT ---------------- */
+{label:"Why we're here", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">01 / Context</span> Why we're here</div>
+    <h2 class="display rise" style="--i:1">Nearly four decades of craftsmanship.<br>Decades of project knowledge <em>locked in files.</em></h2>
+    <div class="cols" style="margin-top:44px">
+      <div class="rise" style="--i:2">
+        <p class="lede">Bost runs on Microsoft 365 — SharePoint, Outlook, Excel. Every estimate, revision, meeting note, and client decision lives there. That record is an asset.</p>
+        <p class="lede" style="margin-top:18px">But today, using it means <strong>searching by hand, asking colleagues, or redoing work that was already done once.</strong> As projects grow more complex, the cost of finding information keeps rising.</p>
+      </div>
+      <div class="rise" style="--i:3">
+        <div class="problem-box">
+          <span class="mono-label">The Ciru approach</span>
+          <p>We don't replace your tools. We deploy a <strong style="color:var(--ink)">private AI layer on your own infrastructure</strong> that makes existing business information easier to find, reuse, and act on — with every answer linked back to its source document.</p>
+          <p style="margin-top:14px">Your data stays local. Your permissions stay intact. Microsoft 365 stays the workspace.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 03 BIG PICTURE ---------------- */
+{label:"The big picture", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">02 / Overview</span> The big picture</div>
+    <h2 class="display rise" style="--i:1">Three services.<br>One shared project memory.</h2>
+    <div class="tri rise" style="--i:2">
+      <div class="cell">
+        <div class="idx"><span>01</span><span class="tag">Find it</span></div>
+        <h3>Project Search &amp; Knowledge Hub</h3>
+        <p>Ask plain-English questions across project documents — get answers linked to the original evidence, and understand what was decided.</p>
+      </div>
+      <div class="cell">
+        <div class="idx"><span>02</span><span class="tag">Price it</span></div>
+        <h3>Smart Estimating &amp; Cost Database</h3>
+        <p>Turn past estimating spreadsheets into pricing intelligence — comparable jobs, historical ranges, draft estimates.</p>
+      </div>
+      <div class="cell">
+        <div class="idx"><span>03</span><span class="tag">Act on it</span></div>
+        <h3>Proactive Project Dashboard</h3>
+        <p>Surface open issues, missed follow-ups, and potential risks before they become delays or rework.</p>
+      </div>
+    </div>
+    <p class="mono-label rise" style="--i:3;margin-top:26px">All three run on the same project records and source documents — deploy one, or all three together.</p>
+  </div>
+</section>`},
+
+/* ---------------- 04 SOLUTION 1 ---------------- */
+{label:"Solution 01 — Knowledge Hub", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="sol-hero">
+      <div>
+        <div class="kicker rise" style="--i:0"><span class="num">03 / Solution 01</span> Find it</div>
+        <h2 class="display rise" style="--i:1">Project Search<br>&amp; <em>Knowledge Hub</em></h2>
+      </div>
+      <div class="bignum rise" style="--i:1">01<b>/ SEARCH</b></div>
+    </div>
+    <div class="cols" style="margin-top:40px">
+      <div class="rise" style="--i:2">
+        <div class="problem-box">
+          <span class="mono-label">The problem</span>
+          <p>Project knowledge is scattered across SharePoint folders, email threads, estimates, meeting notes, and document revisions. Finding the latest decision means asking around — or digging by hand.</p>
+        </div>
+      </div>
+      <div class="rise" style="--i:3">
+        <span class="mono-label" style="display:block;margin-bottom:14px;color:var(--green)">What it does</span>
+        <ul class="list">
+          <li>Searches files, notes, correspondence, and estimates from connected Microsoft 365 sources.</li>
+          <li>Finds information even when your wording differs from the document's.</li>
+          <li>Explains how decisions or estimates <strong>changed over time</strong>.</li>
+          <li>Distinguishes draft, revised, and approved <em>when records show evidence of status</em>.</li>
+          <li>Opens the original file, message, or section so staff can verify every answer.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 05 S1 DEMO ---------------- */
+{label:"Solution 01 — Demo", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">03 / Solution 01</span> In practice</div>
+    <div class="cols" style="align-items:center">
+      <div class="rise" style="--i:1">
+        <h2 class="display" style="font-size:clamp(30px,3.4vw,46px)">Ask. Get the answer<br><em>and the evidence.</em></h2>
+        <p class="lede" style="margin-top:22px">Every claim links back to the estimate, the approval record, the email. Trust is verifiable in one click.</p>
+        <p class="value-line" style="margin-top:30px">"Less searching. Faster onboarding. Fewer decisions based on outdated information."</p>
+      </div>
+      <div class="rise" style="--i:2">
+        <div class="mock frame"><span class="tick-b"></span>
+          <div class="titlebar"><span>PROJECT HUB — QUERY</span><span class="live">Local · Private</span></div>
+          <div class="demo-notice">Illustrative demo · sample data · not connected to Microsoft 365</div>
+          <div class="body">
+            <div class="chat-q"><span class="prompt">&gt;</span><span id="typed-q"></span><span class="caret" id="qcaret"></span></div>
+            <div class="chat-a" id="chat-a" style="opacity:0;transition:opacity .8s ease">
+              <p class="answer">The latest approved estimate for <b>Project Oak</b> is <b>$1.84M</b> (Rev 3, approved Mar 14). Two major changes since Rev 1: masonry scope expanded (+$96K) and the geothermal system was added (+$61K).</p>
+              <div class="revline">
+                <div class="pt"><span>REV 1 — JAN 30</span><span class="b"></span><span class="ln"></span></div>
+                <div class="pt"><span>REV 2 — FEB 21</span><span class="b"></span><span class="ln"></span></div>
+                <div class="pt on"><span>REV 3 — APPROVED</span><span class="b"></span></div>
+              </div>
+              <div class="src">
+                <a href="#sample-detail" data-sample="estimate"><span class="arrow">↗</span> Oak_Estimate_Rev3_APPROVED.xlsx <span class="kind">Excel · SharePoint</span></a>
+                <a href="#sample-detail" data-sample="approval"><span class="arrow">↗</span> Approval — RE: Oak revised budget <span class="kind">Email · Outlook</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 06 SOLUTION 2 ---------------- */
+{label:"Solution 02 — Estimating", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="sol-hero">
+      <div>
+        <div class="kicker rise" style="--i:0"><span class="num">04 / Solution 02</span> Price it</div>
+        <h2 class="display rise" style="--i:1">Smart Estimating<br>&amp; <em>Cost Database</em></h2>
+      </div>
+      <div class="bignum rise" style="--i:1">02<b>/ ESTIMATE</b></div>
+    </div>
+    <div class="cols" style="margin-top:40px">
+      <div class="rise" style="--i:2">
+        <div class="problem-box">
+          <span class="mono-label">The problem</span>
+          <p>Decades of pricing history sit in estimating spreadsheets — but past costs are hard to compare and reuse. Estimators spend hours recreating work the company has already done.</p>
+        </div>
+      </div>
+      <div class="rise" style="--i:3">
+        <span class="mono-label" style="display:block;margin-bottom:14px;color:var(--green)">What it does</span>
+        <ul class="list">
+          <li>Imports costs and line items from existing Excel into one consistent format.</li>
+          <li>Organizes by work type, material, labor, quantity, unit, project, and date.</li>
+          <li>Separates <em>quoted, approved, purchase, and actual costs</em> so comparisons stay honest.</li>
+          <li>Finds comparable past work and shows the historical range.</li>
+          <li>Builds draft estimate line items from selected examples — source rows one click away.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 07 S2 DEMO ---------------- */
+{label:"Solution 02 — Demo", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">04 / Solution 02</span> In practice</div>
+    <h2 class="display rise" style="--i:1;font-size:clamp(30px,3.6vw,50px)">"What have we paid for<br>this kind of work <em>before?</em>"</h2>
+    <div class="rise" style="--i:2;margin-top:36px">
+      <div class="mock frame"><span class="tick-b"></span>
+        <div class="titlebar"><span>COST DATABASE — COMPARABLES · CUSTOM STAIR + MILLWORK INSTALL</span><span class="live">3 matches</span></div>
+        <div class="demo-notice">Illustrative demo · sample data · not connected to Microsoft 365</div>
+          <div class="body">
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Sample cost comparables; scroll horizontally for all columns"><table class="est-table">
+            <thead><tr><th>Project</th><th>Scope</th><th>Cost type</th><th>Unit cost</th><th>Historical range</th><th>Source</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="job">Canyon Crest</td><td>Floating steel stair</td><td><span class="tag-sm g">Actual</span></td>
+                <td class="num">$2,940 / tread</td>
+                <td><span class="rangebar"><i style="left:8%;width:74%"></i><b style="left:44%"></b></span></td>
+                <td><a href="#sample-detail" data-sample="canyon" style="color:var(--green);font-family:var(--mono);font-size:11px;text-decoration:none">↗ rows 41–47</a></td>
+              </tr>
+              <tr>
+                <td class="job">Avalaire Estate</td><td>Site-built stair + rail</td><td><span class="tag-sm g">Actual</span></td>
+                <td class="num">$1,875 / tread</td>
+                <td><span class="rangebar"><i style="left:18%;width:52%"></i><b style="left:30%"></b></span></td>
+                <td><a href="#sample-detail" data-sample="avalaire" style="color:var(--green);font-family:var(--mono);font-size:11px;text-decoration:none">↗ rows 112–118</a></td>
+              </tr>
+              <tr>
+                <td class="job">Hasentree Reno</td><td>Curved millwork stair</td><td><span class="tag-sm">Quoted</span></td>
+                <td class="num">$3,410 / tread</td>
+                <td><span class="rangebar"><i style="left:40%;width:60%"></i><b style="left:66%"></b></span></td>
+                <td><a href="#sample-detail" data-sample="hasentree" style="color:var(--green);font-family:var(--mono);font-size:11px;text-decoration:none">↗ rows 88–95</a></td>
+              </tr>
+            </tbody>
+          </table></div>
+          <div class="btn-row">
+            <span class="mono-label">Key differences flagged: steel vs. site-built · finish level · region year-adjusted</span>
+            <button class="btn" type="button" data-sample="draft">Build sample draft estimate →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="value-line rise" style="--i:3;margin-top:30px">"Faster estimating. More consistent pricing. Better use of completed-project experience."</p>
+  </div>
+</section>`},
+
+/* ---------------- 08 SOLUTION 3 ---------------- */
+{label:"Solution 03 — Dashboard", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="sol-hero">
+      <div>
+        <div class="kicker rise" style="--i:0"><span class="num">05 / Solution 03</span> Act on it</div>
+        <h2 class="display rise" style="--i:1">Proactive<br><em>Project Dashboard</em></h2>
+      </div>
+      <div class="bignum rise" style="--i:1">03<b>/ ACT</b></div>
+    </div>
+    <div class="cols" style="margin-top:40px">
+      <div class="rise" style="--i:2">
+        <div class="problem-box">
+          <span class="mono-label">The problem</span>
+          <p>Quotes expire. Estimates get revised. Meeting action items go unresolved. Scope changes never reach the budget. Today, teams often find out only after the delay — or the rework.</p>
+        </div>
+      </div>
+      <div class="rise" style="--i:3">
+        <span class="mono-label" style="display:block;margin-bottom:14px;color:var(--green)">What it does</span>
+        <ul class="list">
+          <li>Tracks deadlines, open action items, quote expirations, and document revisions.</li>
+          <li>Flags a revised estimate with <strong>no recorded approval</strong>.</li>
+          <li>Highlights meeting-note scope that may be missing from the estimate.</li>
+          <li>Shows each issue with evidence, priority, suggested next step, and owner.</li>
+          <li>Lets the team confirm, assign, dismiss, or resolve — <em>a human always decides</em>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 09 S3 DEMO ---------------- */
+{label:"Solution 03 — Demo", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">05 / Solution 03</span> In practice</div>
+    <div class="cols" style="align-items:center">
+      <div class="rise" style="--i:2">
+        <div class="mock frame"><span class="tick-b"></span>
+          <div class="titlebar"><span>NEEDS ATTENTION — WEEK 43</span><span class="live">Reviewed 06:00</span></div>
+          <div class="demo-notice">Illustrative demo · sample data · not connected to Microsoft 365</div>
+          <div class="body" style="padding:0 22px">
+            <div class="alert" data-alert>
+              <span class="sev high"></span>
+              <div>
+                <div class="proj">Project Oak</div>
+                <div class="issue">Revised estimate awaiting approval</div>
+                <div class="act">Suggested: <b>review the latest revision</b> · evidence: Rev 4 uploaded 4 days ago, no approval record</div>
+              </div>
+              <div class="actions"><button type="button" data-sample="oak-alert">Open sample</button><button type="button" data-resolve>Resolve</button></div>
+            </div>
+            <div class="alert" data-alert>
+              <span class="sev med"></span>
+              <div>
+                <div class="proj">Project Pine</div>
+                <div class="issue">Supplier quote expires Friday</div>
+                <div class="act">Suggested: <b>request updated pricing</b> · evidence: lumber package quote dated 30 days ago</div>
+              </div>
+              <div class="actions"><button type="button" data-sample="pine-alert">Open sample</button><button type="button" data-resolve>Resolve</button></div>
+            </div>
+            <div class="alert" data-alert>
+              <span class="sev med"></span>
+              <div>
+                <div class="proj">Project Cedar</div>
+                <div class="issue">Meeting notes mention added scope</div>
+                <div class="act">Suggested: <b>check whether the estimate was updated</b> · evidence: Oct 14 notes vs. current allowance</div>
+              </div>
+              <div class="actions"><button type="button" data-sample="cedar-alert">Open sample</button><button type="button" data-resolve>Resolve</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rise" style="--i:1">
+        <h2 class="display" style="font-size:clamp(30px,3.4vw,46px)">Issues surface <em>early</em>,<br>with receipts.</h2>
+        <p class="lede" style="margin-top:22px">Selecting an alert opens the relevant documents and explains exactly why it was raised. The team stays in control — confirm, assign, dismiss, or resolve. Try it: resolve an alert.</p>
+        <p class="value-line" style="margin-top:30px">"Fewer missed details. Earlier intervention. Clearer project accountability."</p>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 10 TOGETHER ---------------- */
+{label:"One workflow", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">06 / Synergy</span> How the three work together</div>
+    <h2 class="display rise" style="--i:1">One email. <em>One connected workflow.</em></h2>
+    <div class="email-card rise" style="--i:2">
+      <span class="mono-label">Trigger</span>
+      <span><b>A new scope change arrives by email</b> — the client asks to add a screened porch to Project Oak.</span>
+    </div>
+    <div class="flow rise" style="--i:3">
+      <div class="step">
+        <span class="mono-label">01 · Project Hub</span>
+        <h4>Found</h4>
+        <p>The email is connected to Project Oak and sits alongside every previous decision — searchable the moment it lands.</p>
+      </div>
+      <div class="conn"><svg viewBox="0 0 26 12"><path d="M0 6h22m-6-5 6 5-6 5"/></svg></div>
+      <div class="step">
+        <span class="mono-label">02 · Cost Database</span>
+        <h4>Priced</h4>
+        <p>The estimator pulls comparable porch builds from history and prepares an updated allowance in minutes.</p>
+      </div>
+      <div class="conn"><svg viewBox="0 0 26 12"><path d="M0 6h22m-6-5 6 5-6 5"/></svg></div>
+      <div class="step">
+        <span class="mono-label">03 · Dashboard</span>
+        <h4>Acted on</h4>
+        <p>The revised estimate is flagged to help the team catch missing reviews and approvals.</p>
+      </div>
+    </div>
+    <p class="lede rise" style="--i:4;margin-top:38px">Information becomes <strong>searchable knowledge</strong>, <strong>reusable cost intelligence</strong>, and <strong>timely action</strong>.</p>
+  </div>
+</section>`},
+
+/* ---------------- 11 PRIVATE BY DESIGN ---------------- */
+{label:"Private by design", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">07 / Trust</span> Private by design</div>
+    <h2 class="display rise" style="--i:1">Your data never<br>becomes <em>someone else's product.</em></h2>
+    <div class="cols" style="margin-top:44px">
+      <div class="rise" style="--i:2">
+        <ul class="list">
+          <li><strong>Locally deployed.</strong> Models and data run on infrastructure you control — not a shared cloud API.</li>
+          <li><strong>Permissions inherited.</strong> People only see answers from information they're already authorized to access.</li>
+          <li><strong>Microsoft 365 stays the source of truth.</strong> Original documents never move; the AI layer reads, links, and cites.</li>
+        </ul>
+      </div>
+      <div class="rise" style="--i:3">
+        <ul class="list">
+          <li><strong>Humans decide.</strong> Financial data and project-status calls go through a review step — the system suggests, your team approves.</li>
+          <li><strong>Everything is auditable.</strong> Every answer carries its evidence chain back to the file, row, or message.</li>
+          <li><strong>No rip-and-replace.</strong> The team keeps its existing tools and habits from day one.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 12 ROLLOUT ---------------- */
+{label:"Rollout", html:`
+<section class="slide">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">08 / Rollout</span> How we start</div>
+    <h2 class="display rise" style="--i:1">A pilot measured in <em>weeks</em>,<br>not quarters.</h2>
+    <div class="phases rise" style="--i:2">
+      <div class="phase">
+        <div class="ph"><span><b>Phase 1</b></span><span>Search</span></div>
+        <h4>Prove the answers</h4>
+        <p>Connect a small set of project documents and demonstrate answers with verifiable links back to source files.</p>
+      </div>
+      <div class="phase">
+        <div class="ph"><span><b>Phase 2</b></span><span>Estimate</span></div>
+        <h4>Prove the pricing</h4>
+        <p>Import selected costing spreadsheets, compare historical line items, and draft a real estimate from evidence.</p>
+      </div>
+      <div class="phase">
+        <div class="ph"><span><b>Phase 3</b></span><span>Act</span></div>
+        <h4>Prove the vigilance</h4>
+        <p>Add three practical project checks and a dashboard for reviewing alerts with the team.</p>
+      </div>
+    </div>
+    <div class="pilot-note rise" style="--i:3">
+      <span class="mono-label">First pilot scope</span>
+      <p><b>One active project + one completed project</b>, with a small set of existing spreadsheets and documents. Small enough to be safe, real enough to be convincing.</p>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 13 CLOSING ---------------- */
+{label:"Closing", html:`
+<section class="slide" id="s-close">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">09 / Closing</span> The idea in one sentence</div>
+    <p class="bigquote rise" style="--i:1"><span class="qmark">"</span>Your team keeps its existing tools. We give those tools a <em>shared project memory</em>, a <em>reusable cost library</em>, and a system that <em>surfaces what needs attention</em>.<span class="qmark">"</span></p>
+    <div class="rise" style="--i:2;margin-top:44px">
+      <span class="mono-label" style="color:var(--green)">The question we'd leave with you</span>
+      <div class="qgrid" style="margin-top:16px">
+        <div class="q">Finding project answers faster?</div>
+        <div class="q">Producing estimates faster?</div>
+        <div class="q">Catching project issues earlier?</div>
+      </div>
+    </div>
+  </div>
+</section>`},
+
+/* ---------------- 14 CONTACT ---------------- */
+{label:"Next step", html:`
+<section class="slide" id="s-close2">
+  <div class="inner">
+    <div class="kicker rise" style="--i:0"><span class="num">10 / Next step</span> Let's build the pilot</div>
+    <h2 class="display rise" style="--i:1">Crafted locally.<br><em>Measurably</em> useful.</h2>
+    <p class="lede rise" style="--i:2;margin-top:26px">We'd propose a two-week scoping sprint: pick the pilot projects, connect a first document set, and put a working search demo in front of your team.</p>
+    <div class="close-cta rise" style="--i:3">
+      <button class="btn" type="button" onclick="location.href='mailto:jc@ciru.ai?subject=Bost%20Custom%20Homes%20%E2%80%94%20pilot%20scoping'">Schedule the pilot scope →</button>
+      <span class="mono-label">Ciru Labs · <a href="mailto:jc@ciru.ai">jc@ciru.ai</a> · ciru.ai</span>
+    </div>
+    <div class="hr rise" style="--i:4;margin-top:56px"></div>
+    <p class="mono-label rise" style="--i:5;margin-top:22px">Making advanced AI useful, measurable, and local. — Ciru Labs, Raleigh NC briefing for Bost Custom Homes</p>
+  </div>
+</section>`}
+];
+
+/* ---------------- engine ---------------- */
+const deck = document.getElementById('deck');
+deck.innerHTML = slides.map(s=>s.html).join('');
+const els = [...deck.querySelectorAll('.slide')];
+const counter = document.getElementById('counter');
+const sectionLabel = document.getElementById('section-label');
+const progress = document.getElementById('progress');
+let idx = 0, animating = false;
+
+function pad(n){return String(n+1).padStart(2,'0')}
+
+function show(n, push=true){
+  n = Math.max(0, Math.min(els.length-1, n));
+  if(n===idx && els[n].classList.contains('active')) return;
+  const prev = els[idx], next = els[n];
+  animating = true;
+  prev.classList.add('exit');
+  prev.classList.remove('active');
+  setTimeout(()=>prev.classList.remove('exit'), 350);
+  // restart entrance animations
+  next.querySelectorAll('.rise').forEach(el=>{
+    el.style.animation='none'; el.offsetHeight; el.style.animation='';
+  });
+  next.scrollTop = 0;
+  next.classList.add('active');
+  idx = n;
+  counter.innerHTML = `<b>${pad(idx)}</b> / ${els.length}`;
+  sectionLabel.textContent = slides[idx].label;
+  progress.style.transform = `scaleX(${idx/(els.length-1)})`;
+  if(push) history.replaceState(null,'','#'+idx);
+  setTimeout(()=>animating=false, 700);
+  if(idx===4) runTypeDemo();
+}
+
+const next = ()=>{ if(!animating) show(idx+1) };
+const prev = ()=>{ if(!animating) show(idx-1) };
+
+document.getElementById('navR').addEventListener('click', next);
+document.getElementById('navL').addEventListener('click', prev);
+document.getElementById('mobile-next').addEventListener('click', next);
+document.getElementById('mobile-prev').addEventListener('click', prev);
+document.querySelector('.brand').addEventListener('click', e=>{e.preventDefault();show(0)});
+function syncHash(){const value=Number.parseInt(location.hash.slice(1),10);if(Number.isFinite(value))show(value,false)}
+window.addEventListener('hashchange',syncHash);
+const dialog = document.getElementById('sample-dialog');
+document.addEventListener('keydown', e=>{
+  if(dialog.open || e.target.closest('button,a,input,textarea,select,[contenteditable],.table-scroll')) return;
+  if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();next()}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  if(e.key==='Home'){e.preventDefault();show(0)}
+  if(e.key==='End'){e.preventDefault();show(els.length-1)}
+});
+/* Normal wheel and vertical touch scrolling remain native. Horizontal swipes
+   navigate only outside controls and the horizontally scrollable table. */
+let tx=0, ty=0, swipeBlocked=false;
+deck.addEventListener('touchstart', e=>{
+ tx=e.touches[0].clientX;ty=e.touches[0].clientY;
+ swipeBlocked=!!e.target.closest('a,button,.table-scroll');
+},{passive:true});
+deck.addEventListener('touchend', e=>{
+ if(swipeBlocked || dialog.open)return;
+ const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5)dx<0?next():prev();
+},{passive:true});
+const samples = {
+ estimate:['Project Oak · sample estimate Rev 3','Illustrative approved estimate: $1.84M. Rev 3 was approved March 14. Changes from Rev 1 include expanded masonry (+$96K) and a geothermal system (+$61K). This is a sample excerpt, not a real spreadsheet or connected SharePoint record.'],
+ approval:['Project Oak · sample approval message','Illustrative approval record: Rev 3 approved March 14 following review of the revised masonry and geothermal allowances. This is a sample message, not a real Outlook email.'],
+ canyon:['Canyon Crest · sample rows 41–47','Floating steel stair installation. Historical actual cost: $2,940 per tread. Sample comparison only; quantities, finishes and current supplier pricing must be verified before estimating.'],
+ avalaire:['Avalaire Estate · sample rows 112–118','Site-built stair and rail. Historical actual cost: $1,875 per tread. Sample comparison only; scope differs from floating steel and curved millwork systems.'],
+ hasentree:['Hasentree Reno · sample rows 88–95','Curved millwork stair. Historical quoted cost: $3,410 per tread. A quote is not an actual paid cost. Sample comparison only.'],
+ draft:['Sample draft estimate · human review required','Illustrative line item: 14 floating steel stair treads × $2,940 = $41,160.\nBased on the Canyon Crest sample actual cost; excludes taxes, freight, contingency and scope adjustments.\nThis example is not saved or sent. An estimator must verify scope, quantities and current pricing before use.'],
+ 'oak-alert':['Project Oak · sample revision alert','Rev 3 was approved March 14. A later Rev 4 was uploaded four days ago and has no recorded approval. Suggested next step: review Rev 4 and confirm approval status.\nResolve changes this demo locally only; it does not update a project record.'],
+ 'pine-alert':['Project Pine · sample quote alert','Illustrative lumber package quote was issued 30 days ago and expires Friday. Suggested next step: request updated supplier pricing before relying on the quote.\nNo supplier message is sent by this demo.'],
+ 'cedar-alert':['Project Cedar · sample scope alert','Illustrative October 14 meeting notes mention added scope that may be missing from the current allowance. Suggested next step: compare the notes with the estimate and confirm with the project owner.']
+};
+document.getElementById('sample-close').addEventListener('click',()=>dialog.close());
+deck.addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-sample]');if(!trigger)return;
+ e.preventDefault();const sample=samples[trigger.dataset.sample];if(!sample)return;
+ document.getElementById('sample-title').textContent=sample[0];
+ document.getElementById('sample-body').textContent=sample[1];dialog.showModal();
+});
+
+/* ---------------- typed demo on slide 5 ---------------- */
+const QUESTION = "What is the latest approved estimate for Project Oak, and what changed from the first version?";
+let typed = false;
+function runTypeDemo(){
+  if(typed) return; typed = true;
+  const q = document.getElementById('typed-q');
+  const caret = document.getElementById('qcaret');
+  const ans = document.getElementById('chat-a');
+  let i = 0;
+  (function tick(){
+    if(i <= QUESTION.length){
+      q.textContent = QUESTION.slice(0, i++);
+      setTimeout(tick, 22 + Math.random()*34);
+    } else {
+      setTimeout(()=>{ caret.style.display='none'; ans.style.opacity='1'; }, 420);
+    }
+  })();
+}
+
+/* resolve buttons on dashboard demo */
+deck.addEventListener('click', e=>{
+  if(e.target.matches('[data-resolve]')){
+    const row = e.target.closest('[data-alert]');
+    row.classList.toggle('resolved');
+    e.target.textContent = row.classList.contains('resolved') ? 'Undo' : 'Resolve';
+  }
+});
+
+/* init from hash */
+const start = parseInt((location.hash||'#0').slice(1),10) || 0;
+idx = Math.max(0, Math.min(els.length-1, start));
+els[idx].classList.add('active');
+counter.innerHTML = `<b>${pad(idx)}</b> / ${els.length}`;
+sectionLabel.textContent = slides[idx].label;
+progress.style.transform = `scaleX(${idx/(els.length-1)})`;
+if(idx===4) runTypeDemo();
+</script>
+</body>
+</html>
