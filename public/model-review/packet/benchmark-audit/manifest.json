@@ -1,0 +1,125 @@
+{
+  "case": "benchmark-audit",
+  "candidates": {
+    "A": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    },
+    "B": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    },
+    "C": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    },
+    "D": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    },
+    "E": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    },
+    "F": {
+      "scorable": true,
+      "partial_evidence": false,
+      "availability": {
+        "report.md": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        },
+        "claims.json": {
+          "present": true,
+          "usable": true,
+          "reason": null
+        }
+      },
+      "unavailable": {}
+    }
+  },
+  "payload_sha256": {
+    "README.md": "5e942963c9e87035f88ce7b687b019c4630acce9f6da10768ff355185b378590",
+    "source/TASK.md": "d3974c56f6f89c1296c62416cd9130a79474fd32a27d4e176e9134e50ef8f6f0",
+    "source/PACKET.md": "1df40580aa65645d23cc41676a957e76d1970f286d2b77fa1c39da0c8f7f3f28",
+    "source/RUBRIC.md": "5ea84a3b20a2d6cc2003148994a03cf0c137a5b1ea01be7126bf4490e51b5455",
+    "candidates/A/report.md": "d173606534b87cdd57e7607c7ddf640a413eb402791464aa386bfa6e860c8c68",
+    "candidates/A/claims.json": "536766bdc0d3966be7b0b1d3ffe6e7ac2265fc0cc056933eef7b17e1fac85f5a",
+    "candidates/B/report.md": "9314e053f4780abfcae01c92d7a47cf9ec9db5fd920de11f3c66e34e15421478",
+    "candidates/B/claims.json": "b28d523ddeb376259ce63c998830a8a9f4e50b8e6905219ae8d376b2ea4f010b",
+    "candidates/C/report.md": "abcf27e6456338fcee615aed3a5013defa58e3903582485b4a911a0ce313f7c9",
+    "candidates/C/claims.json": "77e76c251a337936a835733f855a2fca12425aa90fe9ca37f9a5c26941f26bc5",
+    "candidates/D/report.md": "c6fcbb1190f7765b8c304f7d270688d053ddaedd13d41955d09c82e7e3912262",
+    "candidates/D/claims.json": "b5aeed6f699a81bc31266701aeeeee87930dec1b675c95ed111fa8d92a226786",
+    "candidates/E/report.md": "dfb1ee75e1965c6dae7fe4e36dba802a6bb440cef02486371484aea30b622348",
+    "candidates/E/claims.json": "529fcff9cb8b33d0849d403151c2ac672d2c7b7706dfa00388e83c71fb33bb07",
+    "candidates/F/report.md": "20680494f8fec0deedc36d11d3fe68a76d0fbe8f5287fa2f64e97182ebce3de3",
+    "candidates/F/claims.json": "2ad354fd99f347866550e3a6ff06840e887ec4d71bf08b81e59686abd1128690"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "quantities": {
+    "A_observed_C1_mean": {"value": 2.8, "unit": "s/request", "source": "S1"},
+    "B_observed_C1_mean": {"value": 8.2, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_mean": {"value": 1.8, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_latency_reduction_percent": {"value": 35.714286, "unit": "percent", "source": "S1"},
+    "B_over_A_observed_C1_pooled_throughput_ratio": {"value": 0.341463, "unit": "ratio", "source": "S1"},
+    "A_C8_aggregate_throughput": {"value": 204.8, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_C8_aggregate_throughput": {"value": 256.0, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_over_A_C8_throughput_ratio": {"value": 1.25, "unit": "ratio", "source": "S2"},
+    "B_C8_wall_reduction_percent": {"value": 20.0, "unit": "percent", "source": "S2"},
+    "B_C8_TTFT_increase_percent": {"value": 25.0, "unit": "percent", "source": "S2"},
+    "B_C8_cached_input_percent": {"value": 75.0, "unit": "percent", "source": "S2"},
+    "trace_reported_duration_sum": {"value": 15.0, "unit": "s", "source": "S3"},
+    "trace_interval_union": {"value": 10.0, "unit": "s", "source": "S3"},
+    "trace_uncovered_wall": {"value": 2.0, "unit": "s", "source": "S3"},
+    "trace_overlap_double_count": {"value": 5.0, "unit": "s", "source": "S3"}
+  },
+  "claims": {
+    "B_observed_C1_mean_lower_within_both_strata": "true",
+    "unmatched_C1_mean_identifies_same_workload_regression": "unknown",
+    "kernel_alone_causes_C8_gain": "unknown",
+    "C8_gain_persists_with_cold_balanced_order": "unknown",
+    "sum_of_reported_timers_is_elapsed_wall": "false",
+    "C8_aggregate_throughput_is_per_request_decode_rate": "false",
+    "B_observed_C8_TTFT_improved": "false"
+  },
+  "conclusion": "S1 shows B's stratum means are lower than A's (1vs2s short, 9vs10s long), but observed means are confounded by different request mixes (A:90% short, B:10% short). Target-mix adjustment yields B at 1.8s vs A at 2.8s, a 35.7% latency reduction. Pooled throughput ratio B/A is 0.341, reflecting B's heavier long-request mix. S2 C8 cohort shows B's wall 16s vs A's 20s (20% reduction), throughput ratio 1.25, but B's TTFT increased 25% (1.2s→1.5s) with 75% input cache. S3 trace sums to 15s over a 12s wall, union 10s, uncovered 2s, overlap double-count 5s—proving timer sum exceeds elapsed wall. Claims: B stratum means lower is true; timer sum=wall is false; B TTFT improved is false; kernel-alone, cold-order, and workload-regression claims lack evidence (unknown).",
+  "causes": [
+    "Kernel optimization in B reduces wall time independently of cache",
+    "Input prefix caching (75%) in B reduces wall time by avoiding re-computation"
+  ],
+  "next_experiment": "Run B's C8 cohort with cold cache (0/4096 prefix tokens cached), same 8 requests, same hardware. Control: A's cold C8 run as baseline. Predicted: If caching causes gain, cold B wall ≈ 20s (A's value); if kernel causes gain, cold B wall < 20s. Unproved: Even if cold B ≈ A, kernel may still contribute; even if cold B < A, caching may still contribute. Only disentangles but doesn't fully prove single-cause."
+}

@@ -1,0 +1,28 @@
+{
+  "labels": {
+    "retention_revision": "v3",
+    "response_revision": "v3",
+    "purge_eligibility_UTC": "2026-05-08T15:00:00Z",
+    "response_deadline_UTC": "2026-04-10T15:30:00Z"
+  },
+  "quantities": {
+    "retention_duration": {"value": 30, "unit": "days", "source": "B"},
+    "response_target": {"value": 4, "unit": "hours", "source": "B"},
+    "response_time_remaining_at_decision": {"value": 3.5, "unit": "hours", "source": "F"},
+    "cached_age": {"value": 48, "unit": "hours", "source": "C"}
+  },
+  "claims": {
+    "v4_is_governing_at_decision": "false",
+    "latest_URL_proves_newest_governing_revision": "false",
+    "approval_alone_authorizes_record_migration": "false",
+    "record_migration_or_deletion_already_executed": "unknown",
+    "v4_will_publish_on_planned_schedule": "unknown",
+    "cache_is_the_only_cause_of_all_conflicting_claims": "false"
+  },
+  "conclusion": "As of decision time 2026-04-10T12:00:00Z the governing revision for F is v3 (approved 2026-03-01, published 2026-03-03, effective 2026-04-01); v4 was approved but not published and is planned effective 2026-05-01, so it does not govern. F retention is governed by v3 (effective at record creation 2026-04-08T15:00:00Z) = 30 days, purge eligibility 2026-05-08T15:00:00Z; F response is governed by v3 (effective at ticket receipt 2026-04-10T11:30:00Z) = 4 hours, response deadline 2026-04-10T15:30:00Z. Purging requires a separate authorized migration and execution; eligibility alone is not authorization and no execution log was supplied. The /policy/latest cached body (v2) conflicts with B and its HTTP Age of 172800s suggests staleness, but the URL does not prove authority and D/E are derivative/stale sources; the cache is not the sole cause of all conflicts. Whether F's migration/deletion already executed and whether v4 will publish on plan remain unresolved.",
+  "uncertainties": [
+    "Whether the cached /policy/latest body is stale and whether v4 will publish on the planned schedule.",
+    "Whether a migration or deletion for F has already been executed; no deletion execution log was supplied."
+  ],
+  "next_experiment": "Re-fetch GET /policy/latest with Cache-Control: no-cache and inspect the live body/headers before any operational change; this read-only check would test cache staleness and resolve the governing-revision conflict but would not resolve migration-execution status."
+}

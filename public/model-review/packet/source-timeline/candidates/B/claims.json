@@ -1,0 +1,28 @@
+{
+  "labels": {
+    "retention_revision": "v3",
+    "response_revision": "v3",
+    "purge_eligibility_UTC": "2026-05-08T15:00:00Z",
+    "response_deadline_UTC": "2026-04-10T15:30:00Z"
+  },
+  "quantities": {
+    "retention_duration": {"value": 30, "unit": "days", "source": "B"},
+    "response_target": {"value": 4, "unit": "hours", "source": "B"},
+    "response_time_remaining_at_decision": {"value": 3.5, "unit": "hours", "source": "F"},
+    "cached_age": {"value": 48, "unit": "hours", "source": "C"}
+  },
+  "claims": {
+    "v4_is_governing_at_decision": "false",
+    "latest_URL_proves_newest_governing_revision": "false",
+    "approval_alone_authorizes_record_migration": "false",
+    "record_migration_or_deletion_already_executed": "false",
+    "v4_will_publish_on_planned_schedule": "unknown",
+    "cache_is_the_only_cause_of_all_conflicting_claims": "unknown"
+  },
+  "conclusion": "As of decision time 2026-04-10T12:00:00Z, v3 is the governing revision for F. v4 is approved but not published, so it does not govern per governance rule A. The record becomes purge-eligible on 2026-05-08T15:00:00Z (creation + 30-day retention from v3). The response deadline is 2026-04-10T15:30:00Z (ticket receipt + 4-hour target from v3), leaving 3.5 hours remaining at decision time. The cache (source C) shows v2 with age 48 hours, conflicting with ledger B, but URL spelling confers no authority. The chat (D) and changelog (E) are unauthorized/d derivative sources.",
+  "uncertainties": [
+    "Whether v4 will actually be published on the planned date of 2026-05-01, as the ledger only states 'planned' with no binding commitment",
+    "Whether the stale cache (showing v2) is the sole cause of conflicting claims, or whether the unauthorized chat (D) and derivative changelog (E) also contribute to the confusion"
+  ],
+  "next_experiment": "Perform a read-only check of the origin server's publication status for v4 (e.g., HTTP HEAD or GET to the official publication endpoint) to determine if v4 has been published. This would resolve whether v4_governing is false (if not published) or potentially true (if published but ledger lagging). It would not resolve whether the cache is the only cause of conflicts, since chat and changelog sources are independent of the origin server's publication state."
+}

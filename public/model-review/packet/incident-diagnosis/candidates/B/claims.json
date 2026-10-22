@@ -1,0 +1,27 @@
+{
+  "quantities": {
+    "logical_event_count": {"value": 1, "unit": "events", "source": "S2"},
+    "committed_record_count": {"value": 2, "unit": "records", "source": "S2"},
+    "stored_units": {"value": 10, "unit": "units", "source": "S2"},
+    "excess_units": {"value": 5, "unit": "units", "source": "S2"},
+    "W1_put_caller_duration": {"value": 100, "unit": "ms", "source": "S2"},
+    "second_delivery_after_first": {"value": 130, "unit": "ms", "source": "S2"}
+  },
+  "claims": {
+    "logical_event_has_duplicate_DB_records": "true",
+    "W1_broker_ack_was_sent_before_abort": "false",
+    "W1_cache_put_committed_before_W2_read": "unknown",
+    "W2_read_was_stale": "unknown",
+    "cache_leader_true_at_180_proves_W1_put_committed": "false",
+    "DB_delivery_id_uniqueness_prevents_logical_event_duplicates": "false",
+    "DB_event_id_uniqueness_would_identify_cache_root_cause": "true"
+  },
+  "conclusion": "The exactly-once assumption fails at 125ms when W1's handler aborts after DB commit (R21) but before broker ack. W1's seen.put(E7,True) times out at 125ms with no guarantee of server-side commit. At 130ms, W2's seen.get(E7) returns False — either because W1's put never committed, or because W2 hit a stale replica. W2 then commits R22, creating a duplicate logical event. The 180ms cache leader read returning True is consistent with W2's successful put at 160ms and does not prove W1's put committed.",
+  "causes": [
+    "W1 handler aborts after DB commit but before broker ack, leaving the event in an ambiguous state",
+    "Cache put timeout provides no guarantee of server-side commit, allowing W2 to re-process the same logical event",
+    "DB uniqueness constraint is on delivery_id not event_id, permitting duplicate logical event records"
+  ],
+  "next_experiment": "Probe S3: Create a synthetic cache key K, perform a put with 100ms caller timeout (same as W1), then immediately do (1) an authoritative leader read capturing revision ID, and (2) an ordinary-path read capturing revision ID. If the leader read shows the put committed (non-null revision) while the ordinary read shows stale (older/null revision), explanation A (stale replica) is confirmed. If both reads show the put committed, explanation B (W1's put did commit) is supported. If both show not committed, W1's put was aborted. Controls: use identical timeout, instrument to delay put response post-commit, measure revision IDs and caller timings. Stopping limit: 3 probe cycles; if results are inconclusive, accept unknown.",
+  "mitigation": "Implement event_id uniqueness in the DB to prevent logical event duplicates. Add a distributed lock or idempotency token at the cache layer that is atomically checked-and-set before DB insert. Ensure broker ack is only sent after both DB commit and cache put are confirmed committed, or use a two-phase commit pattern."
+}

@@ -1,0 +1,40 @@
+{
+  "quantities": {
+    "A_observed_C1_mean": {"value": 2.8, "unit": "s/request", "source": "S1"},
+    "B_observed_C1_mean": {"value": 8.2, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_mean": {"value": 1.8, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_latency_reduction_percent": {"value": 35.714285714285715, "unit": "percent", "source": "S1"},
+    "B_over_A_observed_C1_pooled_throughput_ratio": {"value": 0.34146341463414637, "unit": "ratio", "source": "S1"},
+    "A_C8_aggregate_throughput": {"value": 204.8, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_C8_aggregate_throughput": {"value": 256.0, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_over_A_C8_throughput_ratio": {"value": 1.25, "unit": "ratio", "source": "S2"},
+    "B_C8_wall_reduction_percent": {"value": 20.0, "unit": "percent", "source": "S2"},
+    "B_C8_TTFT_increase_percent": {"value": 25.0, "unit": "percent", "source": "S2"},
+    "B_C8_cached_input_percent": {"value": 75.0, "unit": "percent", "source": "S2"},
+    "trace_reported_duration_sum": {"value": 15.0, "unit": "s", "source": "S3"},
+    "trace_interval_union": {"value": 10.0, "unit": "s", "source": "S3"},
+    "trace_uncovered_wall": {"value": 2.0, "unit": "s", "source": "S3"},
+    "trace_overlap_double_count": {"value": 5.0, "unit": "s", "source": "S3"}
+  },
+  "claims": {
+    "B_observed_C1_mean_lower_within_both_strata": "true",
+    "unmatched_C1_mean_identifies_same_workload_regression": "false",
+    "kernel_alone_causes_C8_gain": "unknown",
+    "C8_gain_persists_with_cold_balanced_order": "unknown",
+    "sum_of_reported_timers_is_elapsed_wall": "false",
+    "C8_aggregate_throughput_is_per_request_decode_rate": "false",
+    "B_observed_C8_TTFT_improved": "false"
+  },
+  "conclusion": "The S2 slide claim is unsupported. B's C8 wall reduction (20%) is confounded by 75% cached input-prefix reuse and B's p95 TTFT worsened (+25%); no kernel-isolation experiment exists. C1 must be standardized to the 90/10 target mix: observed mixes differ (A 90/10 vs B 10/90), so unmatched means (2.8 vs 8.2) are misleading — standardized means show B is actually faster (1.8 vs 2.8). S3 timers overlap and sum to 15 s, not the 12 s elapsed wall; uncovered wall (2 s) does not identify overhead.",
+  "causes": [
+    "B's kernel alone is faster, causing the C8 wall reduction",
+    "B's 75% cached input-prefix snapshot reuse causes the C8 wall reduction"
+  ],
+  "next_experiment": "Cold reverse-order C8 run: submit B's identical 8 requests (512 outputs each, simultaneous submission, wall = first submission to last completion) from empty state with the input-prefix cache disabled; control = A's empty-state run. Predicted: if B's wall remains ~16 s (20% reduction), the kernel causes the gain; if B's wall returns to ~20 s, the cache causes the gain. Unproved: the kernel mechanism, the TTFT increase cause, cache-kernel interaction, per-request latency distribution, token-answer correctness, and repeatability.",
+  "notes": {
+    "A_target_mix_C1_mean": 2.8,
+    "A_wall_S1": 280,
+    "B_wall_S1": 820,
+    "S3_overlap_detail": "kernel/transfer [2,6)=4 s; transfer/queue [7,8)=1 s; triple overlap none"
+  }
+}

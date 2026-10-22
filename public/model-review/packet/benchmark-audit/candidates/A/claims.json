@@ -1,0 +1,40 @@
+{
+  "quantities": {
+    "A_observed_C1_mean": {"value": 2.8, "unit": "s/request", "source": "S1"},
+    "B_observed_C1_mean": {"value": 8.2, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_mean": {"value": 1.8, "unit": "s/request", "source": "S1"},
+    "B_target_mix_C1_latency_reduction_percent": {"value": 35.714285714285715, "unit": "percent", "source": "S1"},
+    "B_over_A_observed_C1_pooled_throughput_ratio": {"value": 0.34146341463414637, "unit": "ratio", "source": "S1"},
+    "A_C8_aggregate_throughput": {"value": 204.8, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_C8_aggregate_throughput": {"value": 256.0, "unit": "tokens/s/cohort", "source": "S2"},
+    "B_over_A_C8_throughput_ratio": {"value": 1.25, "unit": "ratio", "source": "S2"},
+    "B_C8_wall_reduction_percent": {"value": 20.0, "unit": "percent", "source": "S2"},
+    "B_C8_TTFT_increase_percent": {"value": 25.0, "unit": "percent", "source": "S2"},
+    "B_C8_cached_input_percent": {"value": 75.0, "unit": "percent", "source": "S2"},
+    "trace_reported_duration_sum": {"value": 15.0, "unit": "s", "source": "S3"},
+    "trace_interval_union": {"value": 10.0, "unit": "s", "source": "S3"},
+    "trace_uncovered_wall": {"value": 2.0, "unit": "s", "source": "S3"},
+    "trace_overlap_double_count": {"value": 5.0, "unit": "s", "source": "S3"}
+  },
+  "supplementary_quantities": {
+    "A_90_10_target_mean": 2.8,
+    "A_pool_output_throughput_per_s": 182.85714285714286,
+    "B_pool_output_throughput_per_s": 62.4390243902439,
+    "cohort_total_tokens": 4096
+  },
+  "claims": {
+    "B_observed_C1_mean_lower_within_both_strata": "true",
+    "unmatched_C1_mean_identifies_same_workload_regression": "false",
+    "kernel_alone_causes_C8_gain": "unknown",
+    "C8_gain_persists_with_cold_balanced_order": "unknown",
+    "sum_of_reported_timers_is_elapsed_wall": "false",
+    "C8_aggregate_throughput_is_per_request_decode_rate": "false",
+    "B_observed_C8_TTFT_improved": "false"
+  },
+  "conclusion": "The packet's own slide claims are not supported by the supplied evidence. In C1, the per-stratum means do favor B (short 1<2, long 9<10), but this is masked by a mix artifact: B's observed mean (8.2) is far above A's (2.8) only because B's observed workload is 10/90 short/long versus A's 90/10. Standardized to the required 90/10 target mix, B (1.8) is ~35.7% faster than A (2.8), so there is no genuine same-workload regression. In C8, B is 20% faster in wall and 1.25x the cohort aggregate throughput, but its p95 TTFT is 25% worse (1.5 vs 1.2s), its inputs are 75% cached, and it reused the source snapshot after A ran cold — so the gain is confounded by warm state, not isolated to a kernel. The S3 timers overlap and leave gaps: their sum (15s) is neither the 12s elapsed wall nor a complete coverage (union 10s, uncovered 2s), so 'summing the timers explains elapsed time' is false. Aggregate throughput is a cohort metric (tokens/s/cohort), not a per-request decode rate, and throughput must not be read as model strength: A and B share target weights.",
+  "causes": [
+    "Kernel hypothesis: B's new decode kernel is intrinsically more efficient, reducing per-token decode work so both wall and cohort throughput improve. This is the packet's marketing claim, but it is untested — there is no kernel-isolation experiment and no repeatability interval.",
+    "Cache / warm-state hypothesis: B reused the source snapshot with 3072/4096 (75%) input-prefix tokens cached and A ran first from empty, so the 20% wall reduction and 1.25x throughput ratio are largely (or wholly) the effect of a warm prefix, not the kernel. A is the confound: 'ran first from empty' and 'B then reused the source snapshot' mean kernel state and cache state were changed together and never separated."
+  ],
+  "next_experiment": "Hold cache constant and swap the kernel (a 2x2 of kernel x cache-state); the cheapest discriminating half is two runs: (R1) B's kernel from a COLD empty state (reclaim cache to 0/4096), and (R2) A's old kernel from the WARM cached state (3072/4096). Controls: identical 8-request cohort, 512 outputs each, simultaneous-submit-through-last-completion wall definition, same clock, same input/output strata; only kernel version and cache state vary. Predicted outcomes: if cache drives the gain, R1 wall climbs back toward ~20s (B's gain vanishes) and R2 wall falls toward ~16s (A inherits the gain) -> gain is warm-state, kernel alone does not cause it; if the kernel drives the gain, R1 stays ~16s (gain persists cold) and R2 stays ~20s. Because B's p95 TTFT was worse while wall was faster, measure TTFT and a token-answer correctness/equivalence check in the same runs (warm cache may raise first-token latency), and never infer model strength from speed. What remains unproved by even the ideal 2x2 here: a single cold-B run proves cache contributed but not that the kernel's independent contribution is zero; a single warm-A run proves cache alone can produce the gain but not that the kernel is inert. Only the full 2x2 plus repeatability intervals would pin the kernel's marginal effect and confirm determinism; correctness/token-equivalence of B would still need an explicit test."
+}

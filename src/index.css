@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+/* The standalone review reader has its own stylesheet. */
+@source not "../public/model-review";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

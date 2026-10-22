@@ -1,0 +1,26 @@
+{
+  "quantities": {
+    "logical_event_count": {"value": 1, "unit": "events", "source": "S2"},
+    "committed_record_count": {"value": 2, "unit": "records", "source": "S2"},
+    "stored_units": {"value": 10, "unit": "units", "source": "S2"},
+    "excess_units": {"value": 5, "unit": "units", "source": "S2"},
+    "W1_put_caller_duration": {"value": 100, "unit": "ms", "source": "S2"},
+    "second_delivery_after_first": {"value": 130, "unit": "ms", "source": "S2"}
+  },
+  "claims": {
+    "logical_event_has_duplicate_DB_records": "true",
+    "W1_broker_ack_was_sent_before_abort": "false",
+    "W1_cache_put_committed_before_W2_read": "unknown",
+    "W2_read_was_stale": "unknown",
+    "cache_leader_true_at_180_proves_W1_put_committed": "false",
+    "DB_delivery_id_uniqueness_prevents_logical_event_duplicates": "false",
+    "DB_event_id_uniqueness_would_identify_cache_root_cause": "false"
+  },
+  "conclusion": "The exactly-once assumption first fails at W1's seen.put (t=25 start, caller timeout at t=125, handler aborts before broker ack), where a put timeout gives no server-side commit visibility; W2 then observed a cache miss at t=130, committed R22, and later leader read/ack only reflect W2's own delivery.",
+  "causes": [
+    "W1 put committed server-side before the caller timeout / commit outcome unobservable, while W2's read at t=130 returned False and W2 committed duplicate R22",
+    "Redelivery of the unacknowledged logical event with a new delivery_id bypassed logical idempotency, allowing a second DB commit for the same logical event"
+  ],
+  "next_experiment": "S3 probe: one new synthetic cache key, one put with the same 100 ms caller timeout (optionally delay put response after possible server commit), then authoritative leader read and ordinary-path read, retaining server-commit/read revision IDs and caller timings; no DB insert, broker message, or cleanup.",
+  "mitigation": "Enforce a logical idempotency invariant keyed on event_id (DB unique on event_id plus idempotent cache get/put keyed by event_id / read-after-write); this prevents duplicate logical commits and enforces one-record final state, but is a mitigation, not proof of the cache root cause."
+}

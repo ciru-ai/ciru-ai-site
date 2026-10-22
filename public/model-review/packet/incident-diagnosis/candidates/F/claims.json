@@ -1,0 +1,26 @@
+{
+  "quantities": {
+    "logical_event_count": {"value": 1, "unit": "events", "source": "S2"},
+    "committed_record_count": {"value": 2, "unit": "records", "source": "S2"},
+    "stored_units": {"value": 10, "unit": "units", "source": "S2"},
+    "excess_units": {"value": 5, "unit": "units", "source": "S2"},
+    "W1_put_caller_duration": {"value": 100, "unit": "ms", "source": "S2"},
+    "second_delivery_after_first": {"value": 130, "unit": "ms", "source": "S2"}
+  },
+  "claims": {
+    "logical_event_has_duplicate_DB_records": "true",
+    "W1_broker_ack_was_sent_before_abort": "false",
+    "W1_cache_put_committed_before_W2_read": "unknown",
+    "W2_read_was_stale": "unknown",
+    "cache_leader_true_at_180_proves_W1_put_committed": "false",
+    "DB_delivery_id_uniqueness_prevents_logical_event_duplicates": "false",
+    "DB_event_id_uniqueness_would_identify_cache_root_cause": "false"
+  },
+  "conclusion": "Exactly-once fails at W1's abort-before-ack (t=125ms), leaving D1 unacked and triggering redelivery with D2, which produces a second DB record for E7. The status of W1's cache put is unproven: the packet retains neither cache commit history nor replica revision at 130ms, so either W1's put never committed or its read was stale. A leader True at t=180 does not isolate which write produced it because W2's own acknowledged put at t=160 suffices to set it. DB delivery_id uniqueness permits the duplicates; changing to event_id uniqueness is a preventive mitigation that cannot by itself identify the cache root cause.",
+  "causes": [
+    "W1 seen.put caller timeout at t=125ms aborts before broker.ack(D1), leaving D1 unacked and permitting redelivery of E7 with new delivery_id D2.",
+    "No atomic transaction spans DB/cache/broker, and the outer handler does not roll back a previously committed DB insert; therefore a second processing pass can persist R22 alongside R21 for the same logical event."
+  ],
+  "next_experiment": "One synthetic cache key: single put under the same 100ms caller timeout, then a leader read and an ordinary-path read, retaining server-commit/read revision IDs and caller timings; instrument the put response to delay after a possible server commit. If leader revision > ordinary-read revision, replica lag existed (supports stale-put explanation); if both revisions are consistent with no pre-timeout commit evidence, W1's put did not commit. Controls: fresh key, same timeout, read-only for DB/broker, one new synthetic key. Limits: cannot retroactively prove the lost E7 commit history; the probe only reproduces mechanisms under controlled timing.",
+  "mitigation": "Enforce event_id uniqueness in the DB (logical idempotency invariant): a second insert for the same event_id is rejected so one logical event can never produce two records. This prevents the duplicate-units symptom but does not prove which cache state caused W2's stale False read."
+}

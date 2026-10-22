@@ -1,0 +1,82 @@
+{
+  "labels": {
+    "first_differing_record": "activation_bf16"
+  },
+  "quantities": {
+    "projection_raw": {
+      "value": 1.00390625,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "reference_gate_snapshot": {
+      "value": 1.0,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "candidate_gate_snapshot": {
+      "value": 1.0,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "reference_activation": {
+      "value": 0.73046875,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "candidate_activation": {
+      "value": 0.734375,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "activation_absolute_difference": {
+      "value": 0.00390625,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "reference_output": {
+      "value": 2.1875,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "candidate_output": {
+      "value": 2.203125,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "output_absolute_difference": {
+      "value": 0.015625,
+      "unit": "scalar",
+      "source": "TRACE"
+    },
+    "BF16_spacing_near_output": {
+      "value": 0.015625,
+      "unit": "scalar",
+      "source": "CODE"
+    },
+    "output_difference_in_BF16_ulps": {
+      "value": 1.0,
+      "unit": "ulp",
+      "source": "TRACE"
+    },
+    "candidate_output_if_it_consumes_rounded_gate": {
+      "value": 2.1875,
+      "unit": "scalar",
+      "source": "CODE"
+    }
+  },
+  "claims": {
+    "recorded_projection_differs": "false",
+    "matching_gate_snapshots_prove_same_consumed_operand": "false",
+    "missing_round_boundary_explains_this_CPU_mismatch": "true",
+    "this_packet_establishes_nondeterministic_execution": "false",
+    "real_GPU_kernel_has_the_same_defect": "unknown",
+    "real_model_final_token_would_change": "unknown",
+    "fused_path_is_faster_in_real_serving": "unknown"
+  },
+  "conclusion": "The CPU-only reproduction differs at the recorded activation stage only. The reference consumes the BF16-rounded gate (1.0); the candidate consumes the unrounded projection (1.00390625), which sits exactly on the BF16 tie boundary between 1.0 and 1.0078125. Both snapshots record 1.0, so identical recorded snapshots do not prove identical consumed operands. The mismatch is deterministic, one BF16 ulp in the output, and it cannot be extended to GPU kernels or real model tokens without direct measurement.",
+  "causes": [
+    "rounding-boundary removal: the candidate's raw projection 1.00390625 is exactly the BF16 tie point in [1,2); the snapshot rounds it to 1.0, matching the reference, but the operand actually fed to silu differs, yielding a different activation and output.",
+    "reduction-order/input corruption (rejected): the identical input, weights, and projection_raw records in both branches rule out any difference in the dot product or input data; the candidate path deterministically consumes raw, not a differently-ordered projection."
+  ],
+  "next_experiment": "Re-run the candidate with its activation input forced to its own BF16 snapshot (candidate_output_if_it_consumes_rounded_gate == reference_output == 2.1875) and, separately, instrument the trace to record the unrounded projection_raw and the nearest BF16 tie boundary so the consumed operand is directly visible rather than inferred from the snapshot."
+}

@@ -1,0 +1,55 @@
+{
+  "quantities": {
+    "mhc_residual_width": {
+      "value": 10240.0,
+      "unit": "scalars/token",
+      "source": "R2"
+    },
+    "mhc_selector_width": {
+      "value": 17.0,
+      "unit": "scalars/site/token",
+      "source": "R2"
+    },
+    "raon_routed_three_matrix_elements": {
+      "value": 1069547520.0,
+      "unit": "weight-scalars/MoE-layer",
+      "source": "R1"
+    },
+    "admitted_routed_three_matrix_elements": {
+      "value": 805306368.0,
+      "unit": "weight-scalars/MoE-layer",
+      "source": "R3"
+    },
+    "GGML_Q8_nominal_bytes_per_weight": {
+      "value": 1.0625,
+      "unit": "bytes/weight",
+      "source": "R4"
+    },
+    "Ciru_G256_nominal_bytes_per_weight": {
+      "value": 0.01171875,
+      "unit": "bytes/weight",
+      "source": "R4"
+    }
+  },
+  "claims": {
+    "unchanged_geometry_activation_guards_admit_raon": "false",
+    "Q8_label_proves_equal_packing_and_basis": "false",
+    "matching_ChatML_proves_tool_parser_equivalence": "false",
+    "actual_Q8_port_will_be_faster_than_native": "unknown",
+    "existing_parser_will_fail_on_Raon_tools": "unknown",
+    "Apodex_MTP_guard_admits_Raon": "false"
+  },
+  "conclusion": "Raon released (R1) is NOT a direct substitute for the shown Ciru Q8/Ultra contracts (R4).\nAdmission: Raon is E128/top6, H2560, I1088, 1 shared+1 leading-dense block (R1); the admitted\ncontract requires E256/top8/H2048/I512 with BF16 SiLU and ordinary renormalized top-k routing,\nforbidding shared/redundant slots, custom routing, group-topk, score correction (R3 L0019-L0064).\nGraph: Raon uses an mHC residual of hc*n_embd=4*2560=10240 scalars/token and a per-site selector of\n2*hc+(hc-1)^2=17 scalars (R2 L0067-L0081), not Ciru/Ultra dense+MLP geometry.\nQuant: the 'Q8' label is cosmetic only - Ciru (g256, transform_block=128, scales k//256), Ornith\nUltra (g32, transform_block=0, scales k//32), and GGML Q8_0 (QK8_0=32) are three distinct packing\nand basis schemes (R4 L0030-L0036, L0021-L0024, L0251-L0256).\nAdmitting Raon anyway breaks execution: wrong dispatch (top-6 vs top-8, extra shared/dense), wrong\nprojection/attention layouts, and misaligned dequant. MTP guard rejects (Qwen3_5MoeForConditionalGeneration,\nvocab 248320) (R5 L0010-L0013). Tool-parser equivalence is unproven; do not assume failure or success.",
+  "gaps": [
+    "GAP1 MoE geometry and routing admission mismatch (FACT, proven R1 vs R3).\nR1: raon1.expert_count=128, expert_used_count=6, embedding_length=2560, expert_feed_forward_length=1088,\nexpert_shared_count=1, leading_dense_block_count=1, vocab_size=259840. R3 moe_base.py L0019-L0021\nadmit only (256,256,256,8,2048,512) = E256/top-8/H2048/I512 without shared/redundant expert slots;\nL0022-L0023 require bf16 + ordinary SiLU; L0058-L0064 require unchanged ordinary renormalized top-k\nsoftmax routing and reject any group-topk, custom routing, score correction, or routing-on-input.\nConsequence for execution: the admission guard raises ValueError at load - admission is blocked\nbefore any compute. Even if the guard were bypassed, top-6 vs top-8 dispatch changes which experts\nfire, and the extra shared+leading-dense experts alter tensor shapes and the residual sum, so\noutputs diverge. This gap alone makes Raon not a drop-in substitute.",
+    "GAP2 mHC graph/topology mismatch (FACT, proven R2 vs R4).\nR2 L0067-L0068: extracted layer inputs are the FULL mHC residual, hc streams of n_embd each,\nhparams.n_embd_layer_inp_impl = dsv4_hc_mult * n_embd; R2 L0079-L0081: selector width per site is\npre(hc)+post(hc)+(hc-1)^2 Helmert coordinates = 2*hc+(hc-1)^2. With R1 hc=hyper_connection.count=4,\nthis is 10240 scalars/token residual width and 17 scalars/site/token selector width. R2 L0025 notes\nRDA/MLA hybrid memory (head_count_kv 0 vs 1). Ciru/Ultra assume standard dense QKV attention plus\nE256/H2048/I512 MLP. Consequence for execution: projection/MLP shapes, attention layouts, and the\nhyper-connection/selector mechanism cannot be wired to Ciru/Ultra kernels by weight remapping - a\nfull graph rewrite is required, which invalidates any pre-packaged weight layout, and the mHC\nactivations (situ_beta=4.0, situ_linear_beta=25.0, R1) behave differently from ordinary SiLU.",
+    "GAP3 Quantization packing/basis mismatch (FACT, proven R4).\nThe 'Q8' label is cosmetic only. R4 config.py: Ciru Q8 = ciru_h128_w8_g256_bf16_v1, group_size=256,\ntransform_block=128, routed_weight_bits=8. method.py L0032-L0036: codes (256, n//16, k//32, 2,16,16)\nint8, scales (256, n//16, k//256, 16) float16. ultra_contract.py L0021-L0024: Ornith Ultra = g32,\ntransform_block=0, scales (256, n//16, k//32, 16) - a different scale stride/basis. ggml-common.h\nL0251-L0256: GGML Q8_0 = QK8_0=32, block_q8_0 = ggml_half(2B)+32 int8. These are three incompatible\n8-bit schemes; nominal density differs 1.0625 vs 0.01171875 bytes/weight. Consequence for execution:\na mislabeled 'Q8' weight tensor cannot be dequantized by Ciru/Ultra kernels - either a shape/stride\nmismatch (hard fail) or, if shapes coincidentally align, silent dequant misalignment corrupting\nevery routed weight. Do not equate all 8-bit formats.",
+    "GAP4 Tool-parser equivalence unproven (UNKNOWN, not a fact - R5).\nR5 raon-1-mini-preview-Q8_0.gguf.jinja emits a custom tool markup; launch.py ships --tool-call-parser\n'qwen3_coder'. The parser source is not in the kit. Surface ChatML similarity does not prove grammar\nequivalence, but whether qwen3_coder fails on Raon's output is unobserved - do not assume failure or\nsuccess. Consequence for execution: if the parser cannot recognize Raon's markup, tool calling breaks;\nif it can, it succeeds. This gap does not by itself block MoE admission."
+  ],
+  "reuse": [
+    "REUSE1 Admission contract as a target semantics spec, not a drop-in (INFERRED ENGINEERING WORK).\nUse moe_base.py L0019-L0064 (BF16 SiLU, renormalized top-k softmax, no custom routing/group-topk/\nscore correction, no shared/redundant experts) as the design spec for a Raon-native MoE kernel\nadapted to Raon's 128 experts/top-6/used-6 and H2560/I1088 geometry. The contract specifies WHAT\nmust be computed, not HOW; the kernel must be rebuilt for the mHC residual (10240) and selector\n(17/site) layout. Not a completed port.",
+    "REUSE2 Unpacking machinery as a template for a NEW Raon quantizer (INFERRED ENGINEERING WORK).\nReuse method.py L0030-L0036 / ultra_contract.py L0021-L0024 index math and code/scale layout patterns\nonly AFTER measuring Raon weight distributions to pick group_size and transform_block. The pre-\npackaged Ciru/Ultra weights do not apply (R1 geometry fails R3), but the dequant index math is a\nreusable design input. Not a completed port.",
+    "REUSE3 Conditional: generation protocol (FACT + conditional engineering).\nIf the mHC graph is re-implemented faithfully, retain the raon-1-mini-preview-Q8_0.gguf.jinja template\nas the SFT generation protocol, but validate the tool parser against the actual template markup\nrather than inferring it from ChatML names."
+  ],
+  "next_experiment": "CHEAPEST PRE-PORT CORRECTNESS/ADMISSION CHECK (NO GPU; static, pure Python): parse R1 Raon gguf\nheaders and assert against the admission contract. Assert set 1: (256,256,256,8,2048,512) vs\n(128,128,128,6,2560,1088) from moe_base.py L0019-L0023 (and L0058-L0064 for routing options). Assert\nset 2: Ciru prefix/geometry checks method.py L0030-L0034 (target_prefix in layers.{0..39}.mlp.experts,\nshape/code/scale layouts). Assert set 3: MTP guard mtp_worker.py L0010-L0013 (arch==\nQwen3_5MoeForConditionalGeneration AND vocab_size==248320 vs Raon 259840). FALSIFIABLE OUTCOME:\nevery assert raises ValueError - confirmed by the static comparison. STOPPING CRITERION: if any\nadmission check fails (all do), halt a naive weight-copy port; do not proceed to GPU execution.\nSAFETY: this check is a refusal-to-admit detection, not a guard bypass - passing would never be\nused as proof of compatibility.\n\nLATER AUTHORIZED REAL-OPERAND/DISPATCH EXPERIMENT (only after a Raon-native\nMoE graph kernel exists, on real token inputs, no guard bypass): run generation on a held-out prompt\nwith the actual top-6/used-6 routing and compare token-level outputs and fired-expert sets against a\nfloat32 reference implementation of the same mHC graph (R2 L0067-L0081). FALSIFIABLE OUTCOME:\ntop-6 vs top-8 dispatch divergence and output token divergence beyond tolerance. STOPPING CRITERION:\ntoken-level divergence exceeds threshold OR the kernel fails to load/gate on the real graph.\nExisting safety guards remain in place; no guard bypass is used as compatibility evidence."
+}

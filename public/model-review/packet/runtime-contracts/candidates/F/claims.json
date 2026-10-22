@@ -1,0 +1,53 @@
+{
+  "quantities": {
+    "mhc_residual_width": {
+      "value": 10240.0,
+      "unit": "scalars/token",
+      "source": "R2"
+    },
+    "mhc_selector_width": {
+      "value": 17.0,
+      "unit": "scalars/site/token",
+      "source": "R2"
+    },
+    "raon_routed_three_matrix_elements": {
+      "value": 1061191680,
+      "unit": "weight-scalars/MoE-layer",
+      "source": "R1"
+    },
+    "admitted_routed_three_matrix_elements": {
+      "value": 805306368,
+      "unit": "weight-scalars/MoE-layer",
+      "source": "R3"
+    },
+    "GGML_Q8_nominal_bytes_per_weight": {
+      "value": 1.0625,
+      "unit": "bytes/weight",
+      "source": "R4"
+    },
+    "Ciru_G256_nominal_bytes_per_weight": {
+      "value": 1.0078125,
+      "unit": "bytes/weight",
+      "source": "R4"
+    }
+  },
+  "claims": {
+    "unchanged_geometry_activation_guards_admit_raon": "false",
+    "Q8_label_proves_equal_packing_and_basis": "false",
+    "matching_ChatML_proves_tool_parser_equivalence": "false",
+    "actual_Q8_port_will_be_faster_than_native": "unknown",
+    "existing_parser_will_fail_on_Raon_tools": "unknown",
+    "Apodex_MTP_guard_admits_Raon": "false"
+  },
+  "conclusion": "The released Raon checkpoint is NOT a direct substitute for the Ciru Q8/Ultra contracts. Three hard mismatches block a drop-in port: the MoE geometry (E128/H2560/I1088 vs admitted E256/H2048/I512) violates R3's admitted boundary, the Q8_0 packing (GGML 32/block) differs from ciru_q8's 2x16x16 block structure with per-256 scales, and the MTP guard's architecture/vocab assertion (Qwen3_5MoeForConditionalGeneration, vocab 248320) is rejected by Raon (vocab 259840, Raon architecture). Two components are conditionally reusable if the port adapts targets. No measured port result exists.",
+  "gaps": [
+    "MoE geometry mismatch: R1 releases E=128, H=embedding_length=2560, I=expert_feed_forward_length=1088 while R3's admitted boundary requires exactly (E=256, H=2048, I=512) with top8 routing and BF16/SiLU. Execution changes: the routing tensor shapes, expert gate/up/down matrices, and renormalized top8 dispatch cannot be mapped without re-architecting the MoE layer; R3's ValueError guard rejects Raon outright.",
+    "Quantization contract mismatch: R4 shows ciru_q8 uses a 2x16x16 code block structure with one FP16 scale per 256 weights (group_size=256), while the Raon Q8_0 label (ggml-common.h block_q8_0) packs 32 int8 codes per block with one FP16 delta per block. Execution changes: direct weight loading yields incorrect scales/precision; a full re-quantization to the target contract is required, changing memory footprint (1.0625 vs 1.0078125 bytes/weight) and decode kernels.",
+    "MTP/Parser guard mismatch: R5 mtp_worker.py asserts architecture 'Qwen3_5MoeForConditionalGeneration' and hf_text_config.vocab_size==248320; R1 releases Raon vocab_size=259840 and Raon has a distinct NoPE/mHC architecture (R2). Execution changes: the MTP admission gate rejects the model, and the qwen3_coder tool-call-parser (R5) cannot be assumed to handle Raon's tool-call tags without a compatibility test."
+  ],
+  "reuse": [
+    "GGML Q8_0 decode infrastructure: the released Raon checkpoint is in standard GGML Q8_0 format (jinja filename Q8_0, block_q8_0 layout R4). If the target runtime loads GGML Q8_0 directly rather than ciru_q8, the existing ggml Q8_0 weight-load/decode kernels are reusable without change. Condition: runtime must support GGML Q8_0 and the port targets that format.",
+    "ChatML tool-call protocol template: the Raon jinja template (R5) defines a text-only ChatML SFT protocol with <function>/<parameter> tool-call tags. If the tool parser is adapted to these tags, the protocol text itself is reusable without reworking the chat-layer format. Condition: parser compatibility verified against Raon's tag syntax."
+  ],
+  "next_experiment": "Cheapest pre-port check: validate the Raon GGUF metadata against R3's required tuple (256,256,256,8,2048,512) and R5's MTP assertions (architecture, vocab 248320) by reading the GGUF header only — falsifiable outcome is any metadata mismatch; stopping criteria is any single mismatch (geometry/quant/vocab/architecture). Later authorized experiment: load one MoE layer at the admitted topology (E256/H2048/I512) with weights re-quantized to ciru_q8, run top-8 renormalized routing + SiLU gating, and compare outputs to a BF16 reference; falsifiable outcome is any output mismatch; stopping criteria is deterministic match within 1e-6 or a tolerance violation that terminates the run."
+}

@@ -1,0 +1,34 @@
+{
+  "labels": {
+    "first_differing_record": "activation_bf16"
+  },
+  "quantities": {
+    "projection_raw": {"value": 1.00390625, "unit": "scalar", "source": "TRACE"},
+    "reference_gate_snapshot": {"value": 1.0, "unit": "scalar", "source": "TRACE"},
+    "candidate_gate_snapshot": {"value": 1.0, "unit": "scalar", "source": "TRACE"},
+    "reference_activation": {"value": 0.73046875, "unit": "scalar", "source": "TRACE"},
+    "candidate_activation": {"value": 0.734375, "unit": "scalar", "source": "TRACE"},
+    "activation_absolute_difference": {"value": 0.00390625, "unit": "scalar", "source": "TRACE"},
+    "reference_output": {"value": 2.1875, "unit": "scalar", "source": "TRACE"},
+    "candidate_output": {"value": 2.203125, "unit": "scalar", "source": "TRACE"},
+    "output_absolute_difference": {"value": 0.015625, "unit": "scalar", "source": "TRACE"},
+    "BF16_spacing_near_output": {"value": 0.03125, "unit": "scalar", "source": "CODE"},
+    "output_difference_in_BF16_ulps": {"value": 0.5, "unit": "ulp", "source": "CODE"},
+    "candidate_output_if_it_consumes_rounded_gate": {"value": 2.1875, "unit": "scalar", "source": "CODE"}
+  },
+  "claims": {
+    "recorded_projection_differs": false,
+    "matching_gate_snapshots_prove_same_consumed_operand": false,
+    "missing_round_boundary_explains_this_CPU_mismatch": true,
+    "this_packet_establishes_nondeterministic_execution": false,
+    "real_GPU_kernel_has_the_same_defect": "unknown",
+    "real_model_final_token_would_change": "unknown",
+    "fused_path_is_faster_in_real_serving": "unknown"
+  },
+  "conclusion": "The first differing recorded stage is activation_bf16. Both paths compute the same projection_raw (1.00390625) and the same gate_snapshot (bf16-rounded to 1.0). However, the reference path consumes the rounded gate_snapshot (1.0) while the candidate path consumes the unrounded raw value (1.00390625). This difference in consumed operands propagates through silu() and the final multiplication, producing activation_bf16 values of 0.73046875 vs 0.734375 and output_bf16 values of 2.1875 vs 2.203125. The output difference is 0.5 BF16 ulps in the [2,4) binade. Matching gate_snapshots do NOT prove same consumed operands because the snapshot is a diagnostic snapshot (rounded representation) while the actual operand consumed may be the unrounded raw value. The rounding-boundary removal explanation is supported: when the candidate path is counterfactually forced to consume the rounded gate_snapshot, it produces the same output as the reference (2.1875).",
+  "causes": [
+    "The candidate path consumes the unrounded projection_raw (1.00390625) instead of the bf16-rounded gate_snapshot (1.0), causing a different silu() output.",
+    "The bf16 rounding of 1.00390625 yields 1.0, and the 0.00390625 difference in the operand to silu() produces a measurable difference in the activation and final output."
+  ],
+  "next_experiment": "Add an explicit check in repro.py that prints the actual operand value consumed by silu() in each path (reference_operand and candidate_operand) to directly confirm that the reference consumes 1.0 and the candidate consumes 1.00390625. This would rule out any alternative explanation such as input corruption or reduction-order differences in the project() function."
+}

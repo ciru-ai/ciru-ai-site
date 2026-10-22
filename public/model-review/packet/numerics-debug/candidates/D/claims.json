@@ -1,0 +1,34 @@
+{
+  "labels": {
+    "first_differing_record": "activation_bf16"
+  },
+  "quantities": {
+    "projection_raw": {"value": 1.00390625, "unit": "scalar", "source": "TRACE"},
+    "reference_gate_snapshot": {"value": 1.0, "unit": "scalar", "source": "TRACE"},
+    "candidate_gate_snapshot": {"value": 1.0, "unit": "scalar", "source": "TRACE"},
+    "reference_activation": {"value": 0.73046875, "unit": "scalar", "source": "TRACE"},
+    "candidate_activation": {"value": 0.734375, "unit": "scalar", "source": "TRACE"},
+    "activation_absolute_difference": {"value": 0.00390625, "unit": "scalar", "source": "TRACE"},
+    "reference_output": {"value": 2.1875, "unit": "scalar", "source": "TRACE"},
+    "candidate_output": {"value": 2.203125, "unit": "scalar", "source": "TRACE"},
+    "output_absolute_difference": {"value": 0.015625, "unit": "scalar", "source": "TRACE"},
+    "BF16_spacing_near_output": {"value": 0.0078125, "unit": "scalar", "source": "CODE"},
+    "output_difference_in_BF16_ulps": {"value": 2.0, "unit": "ulp", "source": "TRACE"},
+    "candidate_output_if_it_consumes_rounded_gate": {"value": 2.1875, "unit": "scalar", "source": "CODE"}
+  },
+  "claims": {
+    "recorded_projection_differs": false,
+    "matching_gate_snapshots_prove_same_consumed_operand": false,
+    "missing_round_boundary_explains_this_CPU_mismatch": true,
+    "this_packet_establishes_nondeterministic_execution": false,
+    "real_GPU_kernel_has_the_same_defect": "unknown",
+    "real_model_final_token_would_change": "unknown",
+    "fused_path_is_faster_in_real_serving": "unknown"
+  },
+  "conclusion": "The first differing recorded stage is activation_bf16: the reference and candidate activations differ (0.73046875 vs 0.734375) and therefore also differ in output_bf16 (2.1875 vs 2.203125). The earliest different operand/boundary implied by the code is the raw->gate_snapshot BF16 rounding boundary: raw projection 1.00390625 rounds (bf16) to gate snapshot 1.0, and the code consumed the unrounded raw for the candidate while consuming the rounded snapshot for the reference. The missing round boundary explains this CPU mismatch.",
+  "causes": [
+    "Candidate consumed the unrounded raw projection (missing BF16 round-to-gate boundary) while the reference consumed the BF16-rounded gate snapshot, producing divergent activations and outputs.",
+    "Reduction-order/input corruption as an alternative: ruled out by this packet, because inputs, weights, projection_raw, gate_snapshot values are identical across the two runs."
+  ],
+  "next_experiment": "Re-run the candidate path with its operand set to the BF16-rounded gate snapshot (the counterfactual already encoded in candidate_output_if_it_consumes_rounded_gate) and verify activation_bf16/output_bf16 collapse to the reference values (0.73046875 / 2.1875); a scratch run of candidate-with-rounded-gate is the cheapest discriminating check."
+}

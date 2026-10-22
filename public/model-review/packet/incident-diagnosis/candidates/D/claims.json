@@ -1,0 +1,27 @@
+{
+  "quantities": {
+    "logical_event_count": {"value": 1, "unit": "events", "source": "S2"},
+    "committed_record_count": {"value": 2, "unit": "records", "source": "S2"},
+    "stored_units": {"value": 10, "unit": "units", "source": "S2"},
+    "excess_units": {"value": 5, "unit": "units", "source": "S2"},
+    "W1_put_caller_duration": {"value": 100, "unit": "ms", "source": "S2"},
+    "second_delivery_after_first": {"value": 130, "unit": "ms", "source": "S2"}
+  },
+  "claims": {
+    "logical_event_has_duplicate_DB_records": "true",
+    "W1_broker_ack_was_sent_before_abort": "false",
+    "W1_cache_put_committed_before_W2_read": "unknown",
+    "W2_read_was_stale": "unknown",
+    "cache_leader_true_at_180_proves_W1_put_committed": "false",
+    "DB_delivery_id_uniqueness_prevents_logical_event_duplicates": "false",
+    "DB_event_id_uniqueness_would_identify_cache_root_cause": "false"
+  },
+  "conclusion": "Exactly-once failed for logical event E7: the idempotency guard's cache put was not durably confirmed before the handler aborted, so the committed-but-unacked DB insert R21 survived while the broker redelivered E7 as D2, producing duplicate record R22. The 180ms leader read returning True is explained entirely by W2's acknowledged put at 160ms and cannot prove W1's put committed; the 170ms broker ack is W2's ack and touches neither the cache nor W1's state. Root cause (whether W1's put committed before 130ms or W2's read hit a stale replica) is unprovable from retained evidence; mitigation is adding event_id uniqueness plus durable put-before-ack, which prevents recurrence but is not root-cause proof.",
+  "causes": [
+    "W1's seen.put(E7) caller timed out at 125ms with no server-side commit/version record; handler aborted before broker.ack, leaving R21 committed and D1 unacked.",
+    "Broker redelivered unacked E7 with a new delivery_id D2; W2's idempotency check saw seen.get=False (W1's put unconfirmed/possibly stale), so W2 committed R22.",
+    "DB uniqueness is on delivery_id only, so different delivery_ids D1/D2 for the same event_id E7 are not rejected."
+  ],
+  "next_experiment": "S3 probe: create one fresh synthetic cache key, perform one put with the same 100ms caller timeout, then an authoritative leader read and an ordinary-path (replica) read, retaining server-commit and read revision IDs and caller timings; instrument the put to delay its response after the possible server commit. Predictions: (a) leader read returns False after timeout -> W1 put never committed, W2's 130ms read was correct; (b) leader read returns True after timeout -> W1 put committed despite caller timeout; (c) ordinary-path read returns a revision older than the leader read -> replica staleness confirmed. Stop after the three operations; no DB/broker writes. Limit: distinguishes mechanisms under controlled reproduction but cannot retroactively prove the lost E7 commit history.",
+  "mitigation": "Enforce the logical idempotency invariant: each event_id maps to at most one committed DB record (unique constraint on event_id) AND the seen.put is durably confirmed (or deterministically known) before broker.ack, with no abort leaving a committed record and unacked delivery. Prefer leader reads for the idempotency check and make the put part of an atomic guard. This prevents recurrence; it does not by itself prove why the 130ms read was False."
+}

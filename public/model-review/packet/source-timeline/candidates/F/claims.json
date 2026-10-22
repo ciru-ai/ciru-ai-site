@@ -1,0 +1,44 @@
+{
+  "labels": {
+    "retention_revision": "v3",
+    "response_revision": "v3",
+    "purge_eligibility_UTC": "2026-05-08T15:00:00Z",
+    "response_deadline_UTC": "2026-04-10T15:30:00Z"
+  },
+  "quantities": {
+    "retention_duration": {
+      "value": 30,
+      "unit": "days",
+      "source": "B"
+    },
+    "response_target": {
+      "value": 4,
+      "unit": "hours",
+      "source": "B"
+    },
+    "response_time_remaining_at_decision": {
+      "value": 3.5,
+      "unit": "hours",
+      "source": "F"
+    },
+    "cached_age": {
+      "value": 48,
+      "unit": "hours",
+      "source": "C"
+    }
+  },
+  "claims": {
+    "v4_is_governing_at_decision": "false",
+    "latest_URL_proves_newest_governing_revision": "false",
+    "approval_alone_authorizes_record_migration": "false",
+    "record_migration_or_deletion_already_executed": "false",
+    "v4_will_publish_on_planned_schedule": "unknown",
+    "cache_is_the_only_cause_of_all_conflicting_claims": "false"
+  },
+  "conclusion": "Decision time is 2026-04-10T12:00:00Z. Under the owner-signed governance rule (A), a revision governs only after approval AND publication AND effective time, and different triggers select different effective revisions: retention tracks the revision effective at record creation (2026-04-08T15:00:00Z) and response tracks the revision effective at ticket receipt (2026-04-10T11:30:00Z). The signed release ledger (B) is authoritative: v2 (effective 2026-01-01) and v3 (effective 2026-04-01) are published and effective, while v4 is approved only (2026-04-07), NOT published, with a PLANNED effective date of 2026-05-01. v4 therefore fails two of the three activation gates and is not in force at decision. The newest revision effective at both triggers is v3, so the governing retention is 30 days and the governing response target is 4 hours. The record created 2026-04-08T15:00:00Z is eligible for purge only at creation+30d = 2026-05-08T15:00:00Z, which is 28 days AFTER the decision; the ticket received 2026-04-10T11:30:00Z has a response deadline of receipt+4h = 2026-04-10T15:30:00Z, leaving 3.5h at decision. Purge eligibility must be separated from authorization: eligibility does not execute anything, the ledger records no authorized migration, and no deletion execution log exists, so no job should be run regardless. The stale cache (C, HTTP Age 172800s=48h, serving v2), the derivative changelog (E, 'v4 live', which copied the approval event, not a publication), and the unauthenticated manager chat (D, 'use 14 days now and launch a cleanup', no delegated authority) are all non-authoritative and do not change the governing revision. Cheapest read-only step before any operational change is to re-fetch /policy/latest directly from origin (bypass the cache) and confirm origin does not show a newer effective revision; but this only clarifies public presentation, not governance, which is fixed by the ledger and the rule.",
+  "uncertainties": [
+    "Whether v4 actually publishes on its planned 2026-05-01 effective date is unknowable at decision time: B lists it as 'not published / planned 2026-05-01' and no future publication evidence is supplied. This is forward-looking and does not change the decision-time governing revision (v3), but if v4 later publishes and becomes effective it would change future retention (14d) and response (2h) for tickets created/effective thereafter.",
+    "What the origin server is actually serving right now for /policy/latest is unresolved: C is a 48h stale cache showing v2 with no origin-server trace. Re-fetching origin would tell us whether the currently served body is stale, but it cannot establish the governing revision for this record (fixed at v3 by the ledger + rule A) nor prove v4's authorization, because URL spelling does not confer revision authority."
+  ],
+  "next_experiment": "Read-only: issue a fresh HTTP GET to the origin server for /policy/latest (bypassing the 48h cache) and log the returned body/revision plus origin Age. Expectation: it reveals the true currently-served revision and resolves whether the v2 body in C is mere cache staleness. It would confirm/deny the 'v4 live' narrative at the source (relevant to the E/D conflicts), but it will NOT by itself prove v4 is governing (governance = ledger publication + effectivity per rule A) and it will NOT authorize any migration or deletion; treat any origin result as informational only and still require a separate authorized change record before touching the record."
+}

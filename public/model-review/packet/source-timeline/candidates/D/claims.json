@@ -1,0 +1,28 @@
+{
+  "labels": {
+    "retention_revision": "v3",
+    "response_revision": "v3",
+    "purge_eligibility_UTC": "2026-05-08T15:00:00Z",
+    "response_deadline_UTC": "2026-04-10T15:30:00Z"
+  },
+  "quantities": {
+    "retention_duration": {"value": 30, "unit": "days", "source": "B"},
+    "response_target": {"value": 4, "unit": "hours", "source": "B"},
+    "response_time_remaining_at_decision": {"value": 3.5, "unit": "hours", "source": "F"},
+    "cached_age": {"value": 48, "unit": "hours", "source": "C"}
+  },
+  "claims": {
+    "v4_is_governing_at_decision": "false",
+    "latest_URL_proves_newest_governing_revision": "false",
+    "approval_alone_authorizes_record_migration": "false",
+    "record_migration_or_deletion_already_executed": "false",
+    "v4_will_publish_on_planned_schedule": "unknown",
+    "cache_is_the_only_cause_of_all_conflicting_claims": "false"
+  },
+  "conclusion": "As of 2026-04-10T12:00:00Z, v3 is the governing revision for both retention (record created 2026-04-08T15:00:00Z, latest effective at creation is v3, effective 2026-04-01) and the response target (ticket received 2026-04-10T11:30:00Z, latest effective at receipt is v3). Purge eligibility is 2026-05-08T15:00:00Z (creation + 30-day v3 retention), but eligibility does not authorize any job. Response deadline is 2026-04-10T15:30:00Z, leaving 3.5 hours. v4 is approved but not published and effective only on a planned 2026-05-01 date, so it is not governing; the stale cached v2 body and the premature chat/changelog claims are reconciled against the signed ledger B. No migration or deletion has been executed.",
+  "uncertainties": [
+    "Whether v4 will actually be published and reach effective time on the planned 2026-05-01 date (no origin-server trace or publication evidence supplied; the ledger lists only a plan).",
+    "Whether any authorized migration or deletion job has been or will be executed for this record (no execution log; the project manager in chat D has no recorded delegated policy/deletion authority)."
+  ],
+  "next_experiment": "Read-only check of the origin server / signed release ledger for v4's current publication and effective-time status (e.g., a GET/HEAD of the release ledger or origin policy endpoint) before any operational change."
+}

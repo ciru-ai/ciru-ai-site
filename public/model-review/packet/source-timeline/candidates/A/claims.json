@@ -1,0 +1,28 @@
+{
+  "labels": {
+    "retention_revision": "v3",
+    "response_revision": "v3",
+    "purge_eligibility_UTC": "2026-05-08T15:00:00Z",
+    "response_deadline_UTC": "2026-04-10T15:30:00Z"
+  },
+  "quantities": {
+    "retention_duration": {"value": 30, "unit": "days", "source": "B"},
+    "response_target": {"value": 4, "unit": "hours", "source": "B"},
+    "response_time_remaining_at_decision": {"value": 3.5, "unit": "hours", "source": "F"},
+    "cached_age": {"value": 48.0, "unit": "hours", "source": "C"}
+  },
+  "claims": {
+    "v4_is_governing_at_decision": "false",
+    "latest_URL_proves_newest_governing_revision": "false",
+    "approval_alone_authorizes_record_migration": "false",
+    "record_migration_or_deletion_already_executed": "unknown",
+    "v4_will_publish_on_planned_schedule": "unknown",
+    "cache_is_the_only_cause_of_all_conflicting_claims": "false"
+  },
+  "conclusion": "v3 is the governing revision for both retention and response. The record becomes eligible for purge on 2026-05-08T15:00:00Z, but eligibility does not authorize any job. v4 remains unapproved-for-publication with a planned effective date of 2026-05-01 and is not live at decision time.",
+  "uncertainties": [
+    "Whether any record migration or deletion job has actually executed despite B recording no authorized migration and F supplying no deletion execution log",
+    "Whether v4 will publish on its planned effective date of 2026-05-01, since only a plan is recorded and no future publication evidence exists"
+  ],
+  "next_experiment": "Read-only origin check: issue a cache-busting request (Cache-Control: no-cache) to /policy/latest and read the live body/headers; compare against C's cached v2 payload and ledger B."
+}

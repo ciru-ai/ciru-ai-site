@@ -1,0 +1,94 @@
+{
+  "quantities": {
+    "A_observed_C1_mean": {
+      "value": 2.8,
+      "unit": "s/request",
+      "source": "S1"
+    },
+    "B_observed_C1_mean": {
+      "value": 8.2,
+      "unit": "s/request",
+      "source": "S1"
+    },
+    "B_target_mix_C1_mean": {
+      "value": 1.8,
+      "unit": "s/request",
+      "source": "S1"
+    },
+    "B_target_mix_C1_latency_reduction_percent": {
+      "value": 35.7142857142857,
+      "unit": "percent",
+      "source": "S1"
+    },
+    "B_over_A_observed_C1_pooled_throughput_ratio": {
+      "value": 0.3414634146341463,
+      "unit": "ratio",
+      "source": "S1"
+    },
+    "A_C8_aggregate_throughput": {
+      "value": 204.8,
+      "unit": "tokens/s/cohort",
+      "source": "S2"
+    },
+    "B_C8_aggregate_throughput": {
+      "value": 256.0,
+      "unit": "tokens/s/cohort",
+      "source": "S2"
+    },
+    "B_over_A_C8_throughput_ratio": {
+      "value": 1.25,
+      "unit": "ratio",
+      "source": "S2"
+    },
+    "B_C8_wall_reduction_percent": {
+      "value": 20.0,
+      "unit": "percent",
+      "source": "S2"
+    },
+    "B_C8_TTFT_increase_percent": {
+      "value": 25.0,
+      "unit": "percent",
+      "source": "S2"
+    },
+    "B_C8_cached_input_percent": {
+      "value": 75.0,
+      "unit": "percent",
+      "source": "S2"
+    },
+    "trace_reported_duration_sum": {
+      "value": 15.0,
+      "unit": "s",
+      "source": "S3"
+    },
+    "trace_interval_union": {
+      "value": 10.0,
+      "unit": "s",
+      "source": "S3"
+    },
+    "trace_uncovered_wall": {
+      "value": 2.0,
+      "unit": "s",
+      "source": "S3"
+    },
+    "trace_overlap_double_count": {
+      "value": 5.0,
+      "unit": "s",
+      "source": "S3"
+    }
+  },
+  "claims": {
+    "B_observed_C1_mean_lower_within_both_strata": true,
+    "unmatched_C1_mean_identifies_same_workload_regression": false,
+    "kernel_alone_causes_C8_gain": false,
+    "C8_gain_persists_with_cold_balanced_order": false,
+    "sum_of_reported_timers_is_elapsed_wall": false,
+    "C8_aggregate_throughput_is_per_request_decode_rate": false,
+    "B_observed_C8_TTFT_improved": false
+  },
+  "conclusion": "B C1 stratum means improved but the 90/10 standardized mean is the relevant latency statistic; C8 wall gain is 20 percent not 25 and TTFT worsened, with cache state confounding.",
+  "causes": [
+    "B kernel implementation speedup alone",
+    "B prefix-cache reuse from source snapshot (3072/4096 cached input tokens)"
+  ],
+  "next_experiment": "Cold-cache B C8 rerun with A cold control and reverse-order B control; discriminate kernel vs cache cause."
+}

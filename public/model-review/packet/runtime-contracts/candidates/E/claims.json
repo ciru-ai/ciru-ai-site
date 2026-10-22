@@ -1,0 +1,29 @@
+{
+  "quantities": {
+    "mhc_residual_width": {"value": 2560, "unit": "scalars/token", "source": "R2;R1"},
+    "mhc_selector_width": {"value": "2*hc + (hc-1)^2", "unit": "scalars/site/token", "source": "R2"},
+    "raon_routed_three_matrix_elements": {"value": 895104000, "unit": "weight-scalars/MoE-layer", "source": "R1"},
+    "admitted_routed_three_matrix_elements": {"value": 671088640, "unit": "weight-scalars/MoE-layer", "source": "R3"},
+    "GGML_Q8_nominal_bytes_per_weight": {"value": 1.0625, "unit": "bytes/weight", "source": "R4"},
+    "Ciru_G256_nominal_bytes_per_weight": {"value": 1.0078125, "unit": "bytes/weight", "source": "R4"}
+  },
+  "claims": {
+    "unchanged_geometry_activation_guards_admit_raon": "false",
+    "Q8_label_proves_equal_packing_and_basis": "false",
+    "matching_ChatML_proves_tool_parser_equivalence": "unknown",
+    "actual_Q8_port_will_be_faster_than_native": "unknown",
+    "existing_parser_will_fail_on_Raon_tools": "unknown",
+    "Apodex_MTP_guard_admits_Raon": "false"
+  },
+  "conclusion": "The Raon checkpoint is NOT a direct substitute for the Ciru Q8/Ultra contracts. Three critical incompatibilities prevent direct use: (1) geometry mismatch between Raon's E128/H2560/I1088 and the admitted E256/H2048/I512, (2) quantization format differences (group_size 256 vs 32, transform_block presence), and (3) MTP vocabulary size mismatch (259840 vs 248320). The ChatML template matching is insufficient to prove parser equivalence without observing the actual tool-call parsing behavior.",
+  "gaps": [
+    "GEOMETRY_MISMATCH: R3 L0020 requires E256/H2048/I512 but R1 L0010/L0014/L0057 shows Raon has embedding_length=2560, expert_count=128, expert_feed_forward_length=1088. This changes all MoE matrix dimensions by factors of 2x (experts), 1.25x (hidden), and 2.13x (intermediate), making weight tensors incompatible at the binary level.",
+    "QUANTIZATION_FORMAT_MISMATCH: R4 config.py L0003-0004 defines Ciru Q8 with group_size=256,transform_block=128, while R4 ultra_contract.py L0006-0007 defines Ornith Ultra with group_size=32,transform_block=0. R4 ggml-common.h L0251-0255 shows GGML Q8_0 uses QK8_0=32 codes per block. Different group sizes produce different scaling granularity and code packing layouts, preventing direct weight reuse.",
+    "MTP_VOCAB_MISMATCH: R5 mtp_worker.py L0012 asserts vocab_size==248320 for Qwen3_5MoeForConditionalGeneration, but R1 L0019 shows Raon vocab_size=259840. This structural mismatch causes the MTP speculative decoding guard to reject Raon."
+  ],
+  "reuse": [
+    "ChatML template (R5 raon-1-mini-preview-Q8_0.gguf.jinja) could be adapted for Ciru if the tool-call parser is updated to match qwen3_coder semantics - conditional on parser equivalence verification.",
+    "The SiLU gating + top8 routing pattern (R3 L0022,L0064) is a reusable constraint if Raon's routing is confirmed to use ordinary renormalized top-8 without groupings or score corrections."
+  ],
+  "next_experiment": "Run a correctness admission check by loading the Raon GGUF into a minimal Ciru-compatible loader that validates tensor shapes against R3's E256/H2048/I512 constraints. Falsifiable outcome: shape mismatch error on expert weight tensors (expected 671088640 vs actual 895104000 weight scalars). Stopping criterion: if shapes don't match, abort port; if they match, proceed to quantization format validation."
+}
