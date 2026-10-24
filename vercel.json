@@ -46,6 +46,14 @@
       "destination": "/api/taw"
     },
     {
+      "source": "/seven/",
+      "destination": "/api/seven-review"
+    },
+    {
+      "source": "/seven/:path*",
+      "destination": "/api/seven-review"
+    },
+    {
       "source": "/kairic",
       "destination": "https://kairic-site.vercel.app/kairic"
     },
@@ -55,6 +63,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/seven",
+      "destination": "/seven/",
+      "permanent": false
+    },
     {
       "source": "/taw",
       "destination": "/taw/index.html",
@@ -105,6 +118,9 @@
   "functions": {
     "api/taw.js": {
       "includeFiles": "private-content/taw/**"
+    },
+    "api/seven-review.js": {
+      "includeFiles": "private-content/seven-review/**"
     }
   }
 }
