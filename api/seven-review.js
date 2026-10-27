@@ -7,7 +7,9 @@ const eq=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.len
 const sign=(v,p)=>createHmac('sha256',p).update('seven-review:'+v).digest('hex');
 function form(error=''){return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seven To-Do Review</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f7f3;color:#1c2620;font:16px system-ui}main{width:min(420px,calc(100% - 40px));padding:36px;background:white;border:1px solid #d8ddd2;border-radius:14px}h1{font-size:28px;margin:0 0 10px}p{color:#5d6a61;line-height:1.5}label{display:block;margin:22px 0 8px}input,button{font:inherit;width:100%;padding:13px;border:1px solid #b9c2b5;border-radius:8px}button{margin-top:16px;background:#2d6a4f;border-color:#2d6a4f;color:white;cursor:pointer;font-weight:700}@media(prefers-color-scheme:dark){body{background:#121815;color:#e6ece7}main{background:#1a221e;border-color:#2e3a33}p{color:#9daaa1}input{background:#121815;color:#e6ece7;border-color:#2e3a33}}</style><main><h1>Seven work list</h1><p>Enter the Seven password to open JC's to-do list.</p><form method="post" action="/seven/"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required autofocus>${error?'<p role="alert">That password didn\'t work. Please try again.</p>':''}<button>Open the list</button></form></main></html>`}
 async function readState(){
- const r=await get(STATE,{access:'private',useCache:false});
+ // Blob reads occasionally fail with a transient 500; retry before failing the save.
+ let r;
+ for(let i=0;;i++){try{r=await get(STATE,{access:'private',useCache:false});break}catch(e){if(i>=3)throw e;await new Promise(z=>setTimeout(z,300*(i+1)))}}
  if(!r||r.statusCode!==200)return {state:{marks:{},updated:null},etag:null};
  const text=await new Response(r.stream).text();
  return {state:JSON.parse(text),etag:r.blob.etag};
