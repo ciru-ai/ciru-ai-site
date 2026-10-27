@@ -64,6 +64,16 @@
   ],
   "redirects": [
     {
+      "source": "/ttehalloween",
+      "destination": "https://downloads.ciru.ai/ttehalloween/triangle-traders-elite-halloween-30s-v2-9b388346a01c.mp4",
+      "permanent": false
+    },
+    {
+      "source": "/ttehalloween/",
+      "destination": "https://downloads.ciru.ai/ttehalloween/triangle-traders-elite-halloween-30s-v2-9b388346a01c.mp4",
+      "permanent": false
+    },
+    {
       "source": "/seven",
       "destination": "/seven/",
       "permanent": false
