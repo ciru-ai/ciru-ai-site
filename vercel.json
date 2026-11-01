@@ -26,6 +26,14 @@
   ],
   "rewrites": [
     {
+      "source": "/openrouter",
+      "destination": "/openrouter/index.html"
+    },
+    {
+      "source": "/openrouter/",
+      "destination": "/openrouter/index.html"
+    },
+    {
       "source": "/btc",
       "destination": "/btc.mp4"
     },

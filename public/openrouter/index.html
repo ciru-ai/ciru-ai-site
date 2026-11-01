@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b111a">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="description" content="A seven-day snapshot of OpenRouter model spending for Melbury Research, with daily and hourly detail in New York time.">
+  <title>OpenRouter spending · Melbury Research | Ciru</title>
+  <link rel="stylesheet" href="/openrouter/style.css">
+  <script defer src="/openrouter/data.js"></script>
+  <script defer src="/openrouter/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#daily-section">Skip to spending charts</a>
+  <div class="shell">
+    <header class="masthead"><a class="brand" href="https://ciru.ai" aria-label="Ciru home">ciru<span aria-hidden="true">.</span></a><span class="masthead-note">RESEARCH / SPENDING LEDGER</span><span class="snapshot"><i aria-hidden="true"></i> Snapshot · not live</span></header>
+    <main>
+      <section class="intro" aria-labelledby="report-title">
+        <div class="eyebrow">MELBURY RESEARCH</div>
+        <h1 id="report-title">OpenRouter spending</h1>
+        <p class="lead">Seven days of model usage, down to the hour.</p>
+        <div class="window"><span class="window-label">168-HOUR WINDOW</span><p>Oct 25, 2026 <b>07:20 EDT</b> <span aria-hidden="true">→</span><span class="sr-only">to</span> Nov 1, 2026 <b>06:20 EST</b></p><span>America/New_York · USD</span></div>
+        <div class="headline"><div><p class="metric-label">TOTAL BILLED USAGE</p><p class="total" id="total">—</p></div><div class="headline-detail"><p><strong id="request-count">—</strong> completed requests</p><p><strong id="model-count">—</strong> models · Gemini excluded</p></div></div>
+      </section>
+      <p class="error" id="error" role="alert" hidden>The spending snapshot could not be loaded. Please reload this page.</p>
+      <div id="report-content" hidden>
+        <section class="report-section" id="daily-section" aria-labelledby="daily-title">
+          <div class="section-top"><div><p class="section-index">01 / THE WEEK</p><h2 id="daily-title">Where the spending landed.</h2></div><p class="section-description">Daily totals, stacked by model. <br>First and last dates cover partial days.</p></div>
+          <fieldset class="model-controls" id="model-controls"><legend>Show models</legend></fieldset>
+          <div class="chart-card"><div class="chart-heading"><span>Daily spend <span class="unit">/ USD</span></span><span class="chart-selected" id="daily-selected"></span></div><div class="chart-scroll" id="daily-chart"></div></div>
+          <p class="chart-caption">Eight calendar dates within one rolling 168-hour window. Muted marks show dates with no billed usage in the export.</p>
+        </section>
+        <section class="report-section" aria-labelledby="hourly-title">
+          <div class="section-top hourly-top"><div><p class="section-index">02 / HOUR BY HOUR</p><h2 id="hourly-title">See the bursts.</h2></div><div class="date-control"><label for="day-select">Date · New York time</label><select id="day-select"></select></div></div>
+          <div class="chart-card"><div class="chart-heading"><span id="hourly-heading">Hourly spend <span class="unit">/ USD</span></span><span class="chart-selected" id="hourly-selected"></span></div><div class="chart-scroll" id="hourly-chart"></div></div>
+          <p class="chart-caption" id="hourly-caption"></p>
+          <p class="filter-note" id="filter-note" aria-live="polite"></p>
+          <details class="hourly-details"><summary>Inspect exact hourly values <span>USD to six decimal places</span></summary><div class="table-scroll"><table id="hourly-table"><caption class="sr-only">Hourly billed cost and request counts for the selected date and models</caption><thead></thead><tbody></tbody></table></div></details>
+        </section>
+        <section class="report-section" aria-labelledby="models-title">
+          <div class="section-top"><div><p class="section-index">03 / MODEL LEDGER</p><h2 id="models-title">The full model breakdown.</h2></div><p class="section-description">All models in this snapshot.<br>Totals below are unaffected by chart filters.</p></div>
+          <div class="table-scroll model-ledger"><table><caption class="sr-only">Total seven-day spending by model</caption><thead><tr><th scope="col">Model</th><th scope="col">Requests</th><th scope="col">Share of spend</th><th scope="col">Billed usage · USD</th></tr></thead><tbody id="model-totals"></tbody><tfoot><tr><th scope="row">Total</th><td id="table-requests"></td><td>100%</td><td id="table-total"></td></tr></tfoot></table></div>
+        </section>
+        <section class="method report-section" aria-labelledby="method-title"><div><p class="section-index">04 / ABOUT THIS SNAPSHOT</p><h2 id="method-title">Source &amp; coverage</h2><a class="download" href="/openrouter/hourly-spending.csv" download>Download hourly CSV <span aria-hidden="true">↗</span></a></div><div class="method-copy"><p id="source-note">Source: actual OpenRouter usage export.</p><p id="attribution-note">Melbury attribution was checked against completed request logs.</p><p>Gemini model IDs and names are excluded. Empty hours are filled with zero: no billed usage appears in the export for that hour. The 168-hour window intersects 169 hourly buckets: the first covers 40 minutes and the last covers 20 minutes.</p><p>New York switched from daylight time to standard time on Nov 1. The two 01:00 hours are separate buckets: <strong>01:00 EDT</strong> and <strong>01:00 EST</strong>.</p><p>These are usage costs, not invoice totals. Credit purchases and taxes are not included; late provider adjustments may change the final billed amount.</p><p class="generated" id="generated-at"></p></div></section>
+      </div>
+      <noscript><p class="error">Enable JavaScript to view the interactive report. You can also <a href="/openrouter/hourly-spending.csv">download the hourly CSV</a>.</p></noscript>
+    </main>
+    <footer><a href="https://ciru.ai">Ciru</a><span>Melbury Research / OpenRouter usage snapshot</span><span>USD · New York time</span></footer>
+  </div>
+</body>
+</html>
