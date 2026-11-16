@@ -30,6 +30,10 @@
       "destination": "/api/bost"
     },
     {
+      "source": "/bost/",
+      "destination": "/api/bost"
+    },
+    {
       "source": "/bost/:path*",
       "destination": "/api/bost"
     },
