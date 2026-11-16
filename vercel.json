@@ -26,6 +26,14 @@
   ],
   "rewrites": [
     {
+      "source": "/bost",
+      "destination": "/api/bost"
+    },
+    {
+      "source": "/bost/:path*",
+      "destination": "/api/bost"
+    },
+    {
       "source": "/openrouter",
       "destination": "/openrouter/index.html"
     },
@@ -139,6 +147,10 @@
     },
     "api/seven-review.js": {
       "includeFiles": "private-content/seven-review/**"
+    },
+    "api/bost.js": {
+      "includeFiles": "private-content/bost/**",
+      "maxDuration": 60
     }
   }
 }
