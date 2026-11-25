@@ -97,7 +97,9 @@ guide.addEventListener("click", event => {
 });
 
 function syncVisitType() {
-  document.querySelector("#visit-types").hidden = form.elements.delivery.value !== "Visit";
+  const isDropOff = form.elements.delivery.value !== "Visit";
+  document.querySelector("#visit-types").hidden = isDropOff;
+  document.querySelector("#visit-reminder").hidden = isDropOff;
 }
 
 form.addEventListener("change", syncVisitType);

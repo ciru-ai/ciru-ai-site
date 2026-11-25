@@ -67,3 +67,60 @@ tabList.addEventListener('keydown', event => {
   newTab.focus();
 });
 selectTab(tabs.find(tab => tab.hash === window.location.hash) || tabs[0]);
+
+function revealLinkedGuide(hash) {
+  const anchor = document.getElementById(hash.slice(1));
+  const section = anchor?.closest('details.fold');
+  if (!section) return;
+  section.open = true;
+  const relatedTab = tabs.find(tab => tab.hash === hash);
+  if (relatedTab) selectTab(relatedTab);
+}
+
+navigation.querySelectorAll('a').forEach(link => {
+  link.addEventListener('click', () => revealLinkedGuide(link.hash));
+});
+revealLinkedGuide(window.location.hash);
+window.addEventListener('hashchange', () => revealLinkedGuide(window.location.hash));
+
+const scenes = [
+  {kind:'map', title:'Find a home', image:'assets/brand/map-phone.webp', alt:'The original Lifeline map screen, with homes marked near Nairobi.', copy:'Browse nearby homes and see which supplies they need.'},
+  {kind:'pack', title:'Choose supplies', image:'assets/editorial/care-supplies.webp', alt:'Hands packing books, towels and soap.', copy:'Use the home’s checklist to choose what you can bring.'},
+  {kind:'calendar', title:'Plan a visit', image:'assets/brand/visit-calendar.webp', alt:'Lifeline’s original October 2018 visit calendar, showing available days and time slots.', copy:'Request a visit or drop-off. The home confirms the time.'},
+];
+const viewer = document.querySelector('.viewer');
+const viewerArt = viewer.querySelector('.viewer-art');
+const viewerImage = viewer.querySelector('#viewer-image');
+let activeSlide = 0;
+
+function showSlide(index) {
+  activeSlide = (index + scenes.length) % scenes.length;
+  const scene = scenes[activeSlide];
+  viewerArt.dataset.scene = scene.kind;
+  viewerImage.src = scene.image;
+  viewerImage.alt = scene.alt;
+  viewer.querySelector('#viewer-title').textContent = scene.title;
+  viewer.querySelector('#viewer-copy').textContent = scene.copy;
+  const position = 'Step ' + (activeSlide + 1) + ' of ' + scenes.length;
+  viewer.querySelector('.viewer-count').textContent = position;
+  viewer.querySelector('.viewer-announcement').textContent = position + '. ' + scene.title + '.';
+}
+
+for (const button of document.querySelectorAll('.plate')) {
+  button.addEventListener('click', () => {
+    showSlide(Number(button.dataset.slide));
+    viewer.showModal();
+    viewer.querySelector('.viewer-close').focus();
+  });
+}
+viewer.querySelector('.viewer-prev').addEventListener('click', () => showSlide(activeSlide - 1));
+viewer.querySelector('.viewer-next').addEventListener('click', () => showSlide(activeSlide + 1));
+viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+viewer.addEventListener('click', event => {
+  if (event.target === viewer) viewer.close();
+});
+viewer.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  showSlide(activeSlide + (event.key === 'ArrowLeft' ? -1 : 1));
+});
