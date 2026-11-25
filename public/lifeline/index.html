@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8">
+  <base href="/lifeline/">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#34153f">
+  <title>Lifeline Kenya — Find a home. Meet a need.</title>
+  <meta name="description" content="Meet Lifeline, the free app that connects people in Kenya with verified children’s homes, their donation checklists, and home-approved visits.">
+  <link rel="icon" href="assets/brand/lifeline-symbol.png">
+  <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="main.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="logo" href="./" aria-label="Lifeline home"><img src="assets/brand/lifeline-original-web.png" width="84" height="40" alt="Lifeline"></a>
+      <div class="header-right">
+        <nav id="main-nav" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
+          <a href="#visit-guide">Visit guide</a>
+          <a href="#questions">FAQs</a>
+        </nav>
+        <a class="button button-top" href="tour/"><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#phone"/></svg>App tour</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation menu">
+          <svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#menu"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="kicker hero-kicker"><span class="rule"></span>Community care in Kenya</p>
+          <h1 id="hero-title">Find a home.<br><em>Meet a need.</em></h1>
+          <p class="hero-intro">Find verified children’s homes near you, see what they need, and plan a visit to bring your support in person.</p>
+          <div class="hero-actions">
+            <a class="button button-light" href="tour/"><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#compass"/></svg>Explore the app</a>
+            <a class="text-link light-link" href="#how-it-works">How it works</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <div class="map-dot dot-one" aria-hidden="true"></div>
+          <div class="map-dot dot-two" aria-hidden="true"></div>
+          <img class="phone map-phone" width="552" height="1051" src="assets/brand/map-phone.webp" alt="Original Lifeline Map View showing nearby homes">
+          <img class="phone splash-phone" width="539" height="1027" src="assets/brand/splash-phone.webp" alt="The purple Lifeline app splash screen with its original white logo" fetchpriority="high">
+          <span class="map-caption"><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#pin"/></svg>Nairobi, Kenya</span>
+        </div>
+      </div>
+    </section>
+    <div class="principles" aria-label="How Lifeline connects people and homes">
+      <div class="wrap principles-inner">
+        <div><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#shield"/></svg><span>Verified children’s homes</span></div>
+        <div><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#box"/></svg><span>Items given directly</span></div>
+        <div><svg class="icon" aria-hidden="true"><use href="assets/visual/icons.svg#calendar"/></svg><span>Home-approved visits</span></div>
+      </div>
+    </div>
+    <section id="how-it-works" class="wrap process" aria-labelledby="process-title">
+      <div class="process-photo">
+        <img src="assets/editorial/care-supplies.webp" width="1250" height="833" alt="Hands packing exercise books, towels and soap into a cardboard box" loading="lazy">
+      </div>
+      <div class="process-copy">
+        <p class="kicker"><span class="rule"></span>How it works</p>
+        <h2 id="process-title">Start with what <br><em>a home needs.</em></h2>
+        <ol class="steps">
+          <li><span class="step-index" aria-hidden="true">01</span><div><h3>Find a home near you</h3><p>Browse by area or use the map to find a verified children’s home.</p></div></li>
+          <li><span class="step-index" aria-hidden="true">02</span><div><h3>Choose what you can bring</h3><p>Check the home’s list for requested items, quantities and urgent needs.</p></div></li>
+          <li><span class="step-index" aria-hidden="true">03</span><div><h3>Arrange a visit or drop-off</h3><p>Request a time and wait for the home to confirm before you go.</p></div></li>
+        </ol>
+      </div>
+    </section>
+    <section class="guide" id="visit-guide" aria-labelledby="guide-title">
+      <div class="wrap guide-inner">
+        <div class="guide-intro">
+          <p class="kicker"><span class="rule"></span>Visit guide</p>
+          <h2 id="guide-title">Before <em>you go.</em></h2>
+          <p>Every home sets its own visiting hours and group size. Choose how you’re visiting to see what to prepare.</p>
+        </div>
+        <div class="guide-content">
+          <div class="guide-tabs" aria-label="Type of visit">
+            <a id="individual-tab" href="#individual-panel" data-tab="individual">Individual</a>
+            <a id="group-tab" href="#group-panel" data-tab="group">Group</a>
+            <a id="company-tab" href="#company-panel" data-tab="company">Company</a>
+          </div>
+          <div class="guide-panel" id="individual-panel" data-panel="individual">
+            <h3>Visiting on your own</h3>
+            <ul><li>Choose your items and request a time the home offers.</li><li>Bring your ID and sign the visitors’ log when you arrive.</li><li>Stay with the supervising staff and keep children out of photographs.</li></ul>
+          </div>
+          <div class="guide-panel" id="group-panel" data-panel="group">
+            <h3>Bringing a group</h3>
+            <ul><li>Agree on the group size with the home. Groups of more than ten also need approval from Lifeline’s Safeguarding Lead.</li><li>Share the invitation privately and review the code of conduct together.</li><li>Each guest should bring ID and stay with the supervising staff.</li></ul>
+          </div>
+          <div class="guide-panel" id="company-panel" data-panel="company">
+            <h3>Organising a company visit</h3>
+            <ul><li>Select Company CSR and name one organiser for your team.</li><li>Confirm the team size. Teams of more than ten also need approval from Lifeline’s Safeguarding Lead.</li><li>Coordinate items against the checklist and share the approved plan privately.</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap faq" id="questions" aria-labelledby="faq-title">
+      <div>
+        <p class="kicker"><span class="rule"></span>FAQs</p>
+        <h2 id="faq-title">Common <br><em>questions.</em></h2>
+      </div>
+      <div class="questions">
+        <details><summary>Is Lifeline free to use?</summary><p>Yes. Lifeline is a nonprofit. Browsing is free, and adults can sign in for free to pledge items or request a visit.</p></details>
+        <details><summary>Can I drop off items without a visit?</summary><p>Yes. Select the items you can bring from the home’s checklist and choose drop-off only. The home will confirm a time to receive them.</p></details>
+        <details><summary>Who receives my donation?</summary><p>You deliver the items directly to the home, where staff check them off as received. Lifeline does not collect money or handle donations.</p></details>
+        <details><summary>How does Lifeline protect children’s privacy?</summary><p>Public home profiles leave out children’s names, photographs and personal stories. Visit arrangements are private, and each home decides which visits to approve.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="logo" href="#top" aria-label="Lifeline, back to top"><img src="assets/brand/lifeline-white.png" width="396" height="177" alt="Lifeline"></a>
+      <p>Connecting communities with children’s homes in Kenya.</p>
+      <a class="footer-tour" href="tour/">Explore the app tour</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/lifeline/tour/">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf9f7">
+  <meta name="description" content="Walk through Lifeline’s app, try a sample supplies checklist, and make a packing list for a visit or drop-off.">
+  <title>App walkthrough · Lifeline</title>
+  <link rel="icon" href="../assets/brand/lifeline-symbol.png">
+  <link rel="stylesheet" href="tour.css">
+  <script src="tour.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to walkthrough</a>
+  <header class="site-header"><div class="header-inner">
+    <a href="../" aria-label="Lifeline homepage"><img src="../assets/brand/lifeline-purple.png" alt="Lifeline" width="396" height="177"></a>
+    <a class="return" href="../">Back to Lifeline</a>
+  </div></header>
+  <main id="main" class="shell">
+    <div class="intro">
+      <p class="eyebrow">Interactive app guide</p>
+      <h1>Walk through <em>Lifeline.</em></h1>
+      <p>Try a sample journey from finding a home to preparing the supplies you’ll bring.</p>
+    </div>
+    <noscript><p class="no-script">This interactive guide needs JavaScript. <a href="../">Return to the Lifeline overview</a> for an introduction to the app.</p></noscript>
+    <div class="guide" hidden>
+      <nav aria-label="Walkthrough steps" class="progress"><ol>
+        <li><button type="button" data-go="0"><span class="step-number">1</span> Discover</button></li>
+        <li><button type="button" data-go="1"><span class="step-number">2</span> Choose supplies</button></li>
+        <li><button type="button" data-go="2"><span class="step-number">3</span> Plan delivery</button></li>
+      </ol></nav>
+      <section class="stage discover" data-page="0" aria-labelledby="discover-title">
+        <div class="content">
+          <h2 id="discover-title" tabindex="-1">Find a home <em>near you.</em></h2>
+          <p>In the app, browse verified children’s homes by area or switch to Map View. Open a home’s profile to see what it needs before you plan a visit.</p>
+          <ul class="legend" aria-label="Map legend"><li><span class="dot urgent"></span>Very urgent needs</li><li><span class="dot minimal"></span>Minimal needs</li><li><span class="dot normal"></span>Normal needs</li></ul>
+          <button class="primary" data-go="1" type="button">Try the checklist</button>
+        </div>
+        <figure class="phone-art">
+          <div class="rings" aria-hidden="true"></div>
+          <img src="../assets/brand/map-phone.webp" alt="Original Lifeline Android app with its Map View open on Nairobi." width="552" height="1051">
+          <figcaption>Original Android app · Map View</figcaption>
+        </figure>
+      </section>
+      <section class="stage" data-page="1" aria-labelledby="choose-title" hidden>
+        <div class="content">
+          <h2 id="choose-title" tabindex="-1">Choose what <em>to bring.</em></h2>
+          <p>Homes list the items they need and the quantities already pledged. Try choosing supplies from this example checklist.</p>
+          <div class="note"><strong>In the app</strong><p>You can check the remaining need before pledging, then bring the items on a visit or arrange a drop-off.</p></div>
+        </div>
+        <div class="panel">
+          <p class="eyebrow">Practice checklist</p>
+          <h3>Choose your supplies</h3>
+          <div id="supply-list"></div>
+          <p class="count" id="selection-status" aria-live="polite"></p>
+          <div class="actions"><button class="primary" id="to-delivery" type="button" data-go="2">Plan delivery</button><button class="quiet" data-go="0" type="button">Back</button></div>
+        </div>
+      </section>
+      <section class="stage" data-page="2" aria-labelledby="delivery-title" hidden>
+        <div class="content">
+          <h2 id="delivery-title" tabindex="-1">Plan your <em>delivery.</em></h2>
+          <p>Choose how you would bring your supplies. In Lifeline, the home reviews your requested time and can approve it or suggest another.</p>
+          <div class="note"><strong>Before you go</strong><p>Wait for the home’s approval and bring your ID. Visits are supervised. Keep children’s identities private and leave cameras away.</p></div>
+          <details class="calendar-reference"><summary>See Lifeline’s original visit calendar</summary>
+            <figure><img src="../assets/brand/visit-calendar.webp" width="765" height="377" alt="The original Lifeline calendar shows visiting days alongside half-hour time slots."><figcaption>Original web design, October 2018.</figcaption></figure>
+          </details>
+        </div>
+        <form class="panel" id="delivery-form">
+          <p class="eyebrow">Practice delivery</p>
+          <fieldset><legend>How will you deliver?</legend>
+            <div class="radios"><label><input type="radio" name="delivery" value="Visit" checked> Bring on a visit</label><label><input type="radio" name="delivery" value="Drop-off"> Drop-off only</label></div>
+          </fieldset>
+          <fieldset id="visit-types"><legend>Who will visit?</legend>
+            <div class="radios small"><label><input type="radio" name="visit" value="Individual" checked> Individual</label><label><input type="radio" name="visit" value="Group"> Group</label><label><input type="radio" name="visit" value="Company"> Company (CSR)</label></div>
+          </fieldset>
+          <p class="form-note">Your choices stay in this browser. No pledge or booking is submitted.</p>
+          <div class="actions"><button class="primary" type="submit">View packing list</button><button class="quiet" data-go="1" type="button">Back</button></div>
+        </form>
+      </section>
+      <section class="stage" data-page="3" aria-labelledby="complete-title" hidden>
+        <div class="content">
+          <h2 id="complete-title" tabindex="-1">Your packing <em>list.</em></h2>
+          <p>Save this practice list as a reminder of what you chose. In the app, your approved visit or drop-off includes the items you’ve pledged.</p>
+          <button class="quiet" data-go="1" type="button">Edit supplies</button>
+        </div>
+        <div class="panel summary">
+          <p class="eyebrow">Lifeline · Practice checklist</p>
+          <h3 id="summary-title">Packing list</h3>
+          <p id="delivery-summary"></p>
+          <ul id="packed-items"></ul>
+          <p class="form-note">Practice list only. Arrange your visit or drop-off with the home through Lifeline.</p>
+          <div class="actions"><button class="primary" id="print" type="button">Print list</button><button class="secondary" id="download" type="button">Download list</button></div>
+          <div class="actions"><button class="quiet" data-go="2" type="button">Edit delivery</button><button class="quiet" id="restart" type="button">Start again</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
