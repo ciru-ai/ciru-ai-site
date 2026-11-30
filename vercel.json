@@ -22,9 +22,34 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/share/c562af68d9434b33e3139f2950ce0dc0/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive, nosnippet"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/share/c562af68d9434b33e3139f2950ce0dc0",
+      "destination": "/share/c562af68d9434b33e3139f2950ce0dc0/index.html"
+    },
+    {
+      "source": "/share/c562af68d9434b33e3139f2950ce0dc0/",
+      "destination": "/share/c562af68d9434b33e3139f2950ce0dc0/index.html"
+    },
+    {
+      "source": "/share/c562af68d9434b33e3139f2950ce0dc0/guide.html",
+      "destination": "/share/c562af68d9434b33e3139f2950ce0dc0/index.html"
+    },
     {
       "source": "/bost",
       "destination": "/api/bost"
