@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="color-scheme" content="dark">
-  <title>Ciru RCS 0.2.0-beta.10 — Private Beta Guide &amp; Downloads</title>
+  <title>Ciru RCS 0.2.0-beta.11 — Private Beta Guide &amp; Downloads</title>
   <style>
     :root {
       --bg: #0b0d10;
@@ -142,42 +142,42 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.10 · Apple M5 / M6 Private Beta</div>
+      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.11 · Apple M5 / M6 Private Beta</div>
       <h1>Ciru RCS Mac — Setup Guide &amp; Downloads</h1>
       <p class="lead">Native Metal 4.1 inference console with built-in multi-Mac Thunderbolt 5 RDMA Worker Mode, zero-SSH cluster orchestration, 8 harness connectors (including Kimi Code &amp; DSH), and built-in Pi chat &amp; Bench.</p>
     </header>
 
     <h2>1. Downloads (Choose Your Edition)</h2>
-    <p><strong>What’s new in Beta 10:</strong> Fixes multi-node Thunderbolt Bridge RDMA discovery (automatically falls back to Thunderbolt <code>GID[0]</code> / non-IPv4 GID when <code>enX</code> ports have no per-interface IPv4 address, so <code>DeepSeek-V4.1-Flash TP=2/4</code> and <code>Kimi-K3.1-Pro TP=4</code> work out of the box on standard macOS Thunderbolt Bridge), plus Wave 4 &amp; Wave 5 decode optimizations across the fleet — 79&times; faster exact two-pass nucleus sampler, 29-slot Lyapunov single-CB UMA sync, Inkling-2-Mini fused Markov step-0 (+9.9% T&gt;0), GLM-5.3-Flash M=1/M=2..4 decode speedups (keeping &minus;21.5 GiB RSS), and Kimi-K3.1-Pro Wave 4/5 UMA GPU-poll &amp; bucketed MXFP4 MoE — plus all Beta 6–9 OpenCode, streaming, thinking, and hardening updates.</p>
-    <p><strong>Upgrading from beta 5–9?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 10 directly from <code>rcs.ciru.ai</code> in one click.</p>
+    <p><strong>What’s new in Beta 11:</strong> Fixes the macOS jetsam <code>low-swap</code> kill on <strong>2&times; 256 GB M5 Ultra</strong> clusters running <code>DeepSeek-V4.1-Flash TP=2</code> via file-backed <code>mmap</code>-broadcast Engram (<strong>0 GiB</strong> anonymous RAM, <strong>0 B</strong> worker SSD, ~30 s faster cold load) plus symmetric cluster wired-memory auto-fit (<strong>~165 GiB</strong> wired Metal, <code>256K</code> context out of the box on stock 2&times; 256 GB; full <code>1M</code> context &amp; hot split-RAM Engram unchanged on 2&times; 512 GB / 4&times; 256 GB), reports the worker’s true active context and explicit <code>SIGKILL</code>/jetsam diagnostics in the UI, and ships the latest decode optimizations — <code>DeepSeek-V4.1-Flash</code> async 3-pass Engram overlap (+4.2% plain to +10.6% cold T=1), <strong>14-slot Lyapunov UMA barriers</strong> (halving barrier tax from 7.47 &rarr; 3.66 ms/tok, lifting <code>Kimi-K3.1-Pro TP=4</code> up to +11.9%), unified DSA split-KV cap, and all Beta 10 Thunderbolt Bridge RDMA + Wave 4/5 optimizations.</p>
+    <p><strong>Upgrading from beta 5–10?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 11 directly from <code>rcs.ciru.ai</code> in one click.</p>
     <p>Installing over beta 4 or earlier? Download the disk image for your edition below and replace the app in <strong>Applications</strong> once (beta 4 pointed to the previous update feed).</p>
     <div class="grid">
       <div class="card featured">
         <div class="badge-row">
-          <span class="badge blue">Kimi Edition · 207.3 MiB</span>
+          <span class="badge blue">Kimi Edition · 200.0 MiB</span>
           <span class="badge accent">4× M5 Ultra · Vision + XTML</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.10 — Kimi Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.11 — Kimi Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Full multimodal <strong>Kimi-K3.1-Pro (TP=4)</strong> with MoonViT-V2 vision, XTML tool calling, and Hybrid DSpark/ContextCopy — <strong>plus</strong> all Standard models (DeepSeek TP=1/2/4, GLM-5.3-Flash, Inkling-2-Mini, Ling 3.2 Air, LFM3) so you can switch models without swapping apps.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.10/Ciru-RCS-0.2.0-beta.10-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.10/Ciru-RCS-0.2.0-beta.10-kimi-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.11/Ciru-RCS-0.2.0-beta.11-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.11/Ciru-RCS-0.2.0-beta.11-kimi-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 3f7424f762ccd3ca6c82ece452db73ae18d9889876bea3504d43464cfabfc18b</div>
+        <div class="sha"><strong>SHA-256:</strong> 4fbdf88ec048a7f4cd1aa5a945b0eeb061709f5b60d1c7fe4ef241fa711ac429</div>
       </div>
 
       <div class="card">
         <div class="badge-row">
-          <span class="badge accent">Standard Edition · 92.9 MiB</span>
+          <span class="badge accent">Standard Edition · 93.2 MiB</span>
           <span class="badge">Lean · No MLX / Vision bloat</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.10 — Standard Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.11 — Standard Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Lean build for single-Mac and multi-Mac DeepSeek users. Ships <strong>DeepSeek-V4.1-Flash (TP=1 / 2 / 4)</strong>, <strong>GLM-5.3-Flash</strong>, <strong>Inkling-2-Mini</strong>, <strong>Ling 3.2 Air</strong>, <strong>LFM3 1.7B</strong>, and built-in Worker Mode without the ~110 MB Kimi vision/MLX dependencies.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.10/Ciru-RCS-0.2.0-beta.10-arm64.dmg">Download Standard Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.10/Ciru-RCS-0.2.0-beta.10-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.11/Ciru-RCS-0.2.0-beta.11-arm64.dmg">Download Standard Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.11/Ciru-RCS-0.2.0-beta.11-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 4542e9239219b63c36b91c54fb6b937721c775fc2042c37de773e3a928fe7659</div>
+        <div class="sha"><strong>SHA-256:</strong> bf3e8302d60da7433b0204756641eda6c27b4f6b143c5d86f53c052ab151f83f</div>
       </div>
     </div>
 
@@ -188,7 +188,7 @@
         <tr><th>Feature</th><th>Standard Edition</th><th>Kimi Edition</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Download Size</strong></td><td><strong>92.9 MiB</strong> (lean)</td><td><strong>207.3 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
+        <tr><td><strong>Download Size</strong></td><td><strong>93.2 MiB</strong> (lean)</td><td><strong>200.0 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
         <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
         <tr><td><strong>GLM-5.3-Flash (oQ4e + MTP)</strong></td><td>Yes (single-node · 256 GB+)</td><td>Yes (single-node · 256 GB+)</td></tr>
         <tr><td><strong>Inkling-2-Mini (W8+BF16)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td></tr>
@@ -292,7 +292,7 @@
           <td><strong>2× 256 GB Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
           <td>Standard or Kimi</td>
           <td><strong>DeepSeek-V4.1-Flash (2 Nodes / TP=2)</strong><br>Plus all single-node models</td>
-          <td><strong>224 GB+ per node.</strong> Weights live only on Mac 1 (0 B worker SSD) and stream over TB5 RDMA.</td>
+          <td><strong>224 GB+ per node.</strong> Auto-fits ~165 GiB wired Metal (256K ctx) via file-backed <code>mmap</code>-broadcast Engram; weights live only on Mac 1 (0 B worker SSD) and stream over TB5 RDMA.</td>
         </tr>
         <tr>
           <td><strong>4× 128 GB+ Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
@@ -316,7 +316,7 @@
       </thead>
       <tbody>
         <tr><td><strong>Kimi-K3.1-Pro</strong> (MXFP4 + Vision)</td><td>Kimi</td><td>4</td><td>448 GB (4× 512 GB)</td><td>256K</td><td>27.2+</td></tr>
-        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (16 slots)</td><td>27.2+</td></tr>
+        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (256K auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>GLM-5.3-Flash</strong> (oQ4e + MTP)</td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB (~192 GiB footprint)</td><td>256K / 512K (8 slots)</td><td>27.2+</td></tr>
         <tr><td><strong>Ling 3.2 Air</strong></td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB</td><td>256K</td><td>27.2+</td></tr>
         <tr><td><strong>Inkling-2-Mini</strong> (W8 + BF16)</td><td>Standard &amp; Kimi</td><td>1</td><td>32 GB (256K) · 48 GB (1M)</td><td>256K / 1M (8 slots)</td><td>27.2+</td></tr>
@@ -325,7 +325,7 @@
     </table>
 
     <footer>
-      <span>Ciru RCS 0.2.0-beta.10 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
+      <span>Ciru RCS 0.2.0-beta.11 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
       <span>Unlisted share link · Do not redistribute publicly</span>
     </footer>
   </div>
