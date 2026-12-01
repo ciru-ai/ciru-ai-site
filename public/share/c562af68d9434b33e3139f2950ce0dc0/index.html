@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="color-scheme" content="dark">
-  <title>Ciru RCS 0.2.0-beta.6 — Private Beta Guide &amp; Downloads</title>
+  <title>Ciru RCS 0.2.0-beta.7 — Private Beta Guide &amp; Downloads</title>
   <style>
     :root {
       --bg: #0b0d10;
@@ -142,42 +142,42 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.6 · Apple M5 / M6 Private Beta</div>
+      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.7 · Apple M5 / M6 Private Beta</div>
       <h1>Ciru RCS Mac — Setup Guide &amp; Downloads</h1>
       <p class="lead">Native Metal 4.1 inference console with built-in multi-Mac Thunderbolt 5 RDMA Worker Mode, zero-SSH cluster orchestration, 8 harness connectors (including Kimi Code &amp; DSH), and built-in Pi chat &amp; Bench.</p>
     </header>
 
     <h2>1. Downloads (Choose Your Edition)</h2>
-    <p><strong>What’s new in Beta 6:</strong> 40.5&times; faster stochastic sampler fixing the Pi Chat / <code>T=1.0, top_p=0.95</code> slowdown (aligning Bench &amp; Chat speeds), latest Gen 3 fleet decode improvements (TreeSpec, fused Markov-Tree, 16L/8L MoE decode, adaptive MTP, MXFP4 DSpark vocab head), <strong>&minus;21.5 GiB</strong> GLM-5.3-Flash memory reduction (~192.5 GiB footprint for 256 GB Macs), and full binary/kernel hardening across all 6 engines (including Ling 3.2 Air and LFM3).</p>
-    <p><strong>Upgrading from beta 5?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 6 directly from <code>rcs.ciru.ai</code> in one click.</p>
+    <p><strong>What’s new in Beta 7:</strong> Live <strong>Pi Chat streaming toggle</strong> (<code>Stream: On / Off</code>), exposed <strong>Thinking controls</strong> (<code>Auto</code> / <code>Off</code> / <code>Low</code> / <code>Medium</code> / <code>High</code> / <code>Max</code>), collapsible live reasoning trace (<code>Show thinking</code>), and real-time phase/token/speed telemetry — plus all Beta 6 wins (40.5&times; faster stochastic sampler, Gen 3 fleet decode speedups, <strong>&minus;21.5 GiB</strong> GLM-5.3-Flash footprint, and full 6-engine kernel hardening).</p>
+    <p><strong>Upgrading from beta 5 or beta 6?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 7 directly from <code>rcs.ciru.ai</code> in one click.</p>
     <p>Installing over beta 4 or earlier? Download the disk image for your edition below and replace the app in <strong>Applications</strong> once (beta 4 pointed to the previous update feed).</p>
     <div class="grid">
       <div class="card featured">
         <div class="badge-row">
-          <span class="badge blue">Kimi Edition · 208.1 MiB</span>
+          <span class="badge blue">Kimi Edition · 202.1 MiB</span>
           <span class="badge accent">4× M5 Ultra · Vision + XTML</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.6 — Kimi Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.7 — Kimi Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Full multimodal <strong>Kimi-K3.1-Pro (TP=4)</strong> with MoonViT-V2 vision, XTML tool calling, and Hybrid DSpark/ContextCopy — <strong>plus</strong> all Standard models (DeepSeek TP=1/2/4, GLM-5.3-Flash, Inkling-2-Mini, Ling 3.2 Air, LFM3) so you can switch models without swapping apps.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.6/Ciru-RCS-0.2.0-beta.6-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.6/Ciru-RCS-0.2.0-beta.6-kimi-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.7/Ciru-RCS-0.2.0-beta.7-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.7/Ciru-RCS-0.2.0-beta.7-kimi-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> ebdc34f493ec4e467bf94d0c7dd1e1d729c0e8019b55162b096d78e1029b693a</div>
+        <div class="sha"><strong>SHA-256:</strong> d251addc3394c24b003993fec94816279c766651eaa8e2c078b6574cc43d9c54</div>
       </div>
 
       <div class="card">
         <div class="badge-row">
-          <span class="badge accent">Standard Edition · 92.8 MiB</span>
+          <span class="badge accent">Standard Edition · 92.9 MiB</span>
           <span class="badge">Lean · No MLX / Vision bloat</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.6 — Standard Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.7 — Standard Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Lean build for single-Mac and multi-Mac DeepSeek users. Ships <strong>DeepSeek-V4.1-Flash (TP=1 / 2 / 4)</strong>, <strong>GLM-5.3-Flash</strong>, <strong>Inkling-2-Mini</strong>, <strong>Ling 3.2 Air</strong>, <strong>LFM3 1.7B</strong>, and built-in Worker Mode without the ~110 MB Kimi vision/MLX dependencies.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.6/Ciru-RCS-0.2.0-beta.6-arm64.dmg">Download Standard Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.6/Ciru-RCS-0.2.0-beta.6-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.7/Ciru-RCS-0.2.0-beta.7-arm64.dmg">Download Standard Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.7/Ciru-RCS-0.2.0-beta.7-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 265af667e1c73089f901835703fecb9b8668fd6bd75fe00fde4dbf2d7d2c2e8c</div>
+        <div class="sha"><strong>SHA-256:</strong> 226c8baa903e60b8a969740cde0495c17f3ef2fadbc10691dc093c49934f4c3a</div>
       </div>
     </div>
 
@@ -188,7 +188,7 @@
         <tr><th>Feature</th><th>Standard Edition</th><th>Kimi Edition</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Download Size</strong></td><td><strong>92.8 MiB</strong> (lean)</td><td><strong>208.1 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
+        <tr><td><strong>Download Size</strong></td><td><strong>92.9 MiB</strong> (lean)</td><td><strong>202.1 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
         <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
         <tr><td><strong>GLM-5.3-Flash (oQ4e + MTP)</strong></td><td>Yes (single-node · 256 GB+)</td><td>Yes (single-node · 256 GB+)</td></tr>
         <tr><td><strong>Inkling-2-Mini (W8+BF16)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td></tr>
@@ -325,7 +325,7 @@
     </table>
 
     <footer>
-      <span>Ciru RCS 0.2.0-beta.6 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
+      <span>Ciru RCS 0.2.0-beta.7 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
       <span>Unlisted share link · Do not redistribute publicly</span>
     </footer>
   </div>
