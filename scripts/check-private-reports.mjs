@@ -6,11 +6,13 @@ await import("./check-bost-demo.mjs");
 
 const screeningRoom = new URL('../private-content/newlab-minimax/', import.meta.url);
 const { rewrites } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-if (!rewrites.some(route => route.source === '/newlab/minimax/interactive/' && route.destination === '/api/newlab-minimax')) {
-  throw new Error('The interactive directory URL needs an explicit Vercel rewrite.');
+for (const page of ['/newlab/minimax/interactive/', '/newlab/minimax/video/']) {
+  if (!rewrites.some(route => route.source === page && route.destination === '/api/newlab-minimax')) {
+    throw new Error('Missing private screening room rewrite for ' + page);
+  }
 }
 for (const name of [
-  'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4',
+  'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4', 'video/index.html',
   'interactive/index.html', 'interactive/styles.css', 'interactive/interactive.css', 'interactive/fonts.css',
   'interactive/scene.js', 'interactive/media/mix.wav', 'interactive/media/tail.mp4', 'interactive/media/tail.webm',
 ]) {

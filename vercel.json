@@ -51,6 +51,10 @@
       "destination": "/api/newlab-minimax"
     },
     {
+      "source": "/newlab/minimax/video/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
       "source": "/newlab/minimax/:path*",
       "destination": "/api/newlab-minimax"
     },

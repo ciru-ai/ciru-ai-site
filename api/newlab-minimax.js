@@ -9,6 +9,7 @@ const root = path.join(process.cwd(), 'private-content', 'newlab-minimax');
 const cookieName = '__Secure-newlab_minimax';
 const indexUrl = base + '/';
 const interactiveUrl = base + '/interactive/';
+const pageUrls = [indexUrl, interactiveUrl, base + '/video/'];
 const sessionSeconds = 8 * 60 * 60;
 const failedLogins = new Map();
 const attemptWindow = 15 * 60 * 1000;
@@ -19,6 +20,7 @@ const resources = new Map([
   ['screen.css', 'text/css; charset=utf-8'],
   ['player.js', 'text/javascript; charset=utf-8'],
   ['geist.woff2', 'font/woff2'],
+  ['video/index.html', 'text/html; charset=utf-8'],
   ['interactive/index.html', 'text/html; charset=utf-8'],
   ['interactive/styles.css', 'text/css; charset=utf-8'],
   ['interactive/interactive.css', 'text/css; charset=utf-8'],
@@ -133,20 +135,18 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
   const pathname = new URL(req.url, 'https://ciru.ai').pathname;
-  if (pathname === base + '/interactive') {
+  const pageUrl = pageUrls.find(url => pathname === url || pathname === url + 'index.html' || pathname + '/' === url);
+  if (pageUrl && pathname !== base && pathname + '/' === pageUrl) {
     res.statusCode = 308;
-    res.setHeader('Location', interactiveUrl);
+    res.setHeader('Location', pageUrl);
     return res.end();
   }
-  const index = pathname === base || pathname === indexUrl || pathname === indexUrl + 'index.html';
-  const interactive = pathname === interactiveUrl || pathname === interactiveUrl + 'index.html';
-  const pageUrl = index ? indexUrl : interactive ? interactiveUrl : null;
-  const name = interactive ? 'interactive/index.html' : index ? 'index.html' : pathname.slice(indexUrl.length);
+  const name = pageUrl ? pageUrl.slice(indexUrl.length) + 'index.html' : pathname.slice(indexUrl.length);
   // The interactive scene uses its supplied inline font files and data-URL favicon.
-  const assetSources = interactive ? "'self' data:" : "'self'";
+  const assetSources = pageUrl === interactiveUrl ? "'self' data:" : "'self'";
   res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${assetSources}; media-src 'self'; font-src ${assetSources}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
   const logout = pathname === base + '/logout';
-  if (!index && (!pathname.startsWith(base + '/') || (!resources.has(name) && !logout))) {
+  if (!pageUrl && (!pathname.startsWith(indexUrl) || (!resources.has(name) && !logout))) {
     res.statusCode = 404;
     return res.end();
   }
