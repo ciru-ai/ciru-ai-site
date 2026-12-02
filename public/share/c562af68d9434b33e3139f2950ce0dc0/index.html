@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="color-scheme" content="dark">
-  <title>Ciru RCS 0.2.0-beta.12 — Private Beta Guide &amp; Downloads</title>
+  <title>Ciru RCS 0.2.0-beta.13 — Private Beta Guide &amp; Downloads</title>
   <style>
     :root {
       --bg: #0b0d10;
@@ -142,42 +142,55 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.12 · Apple M5 / M6 Private Beta</div>
+      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.13 · Apple M5 / M6 Private Beta</div>
       <h1>Ciru RCS Mac — Setup Guide &amp; Downloads</h1>
       <p class="lead">Native Metal 4.1 inference console with built-in multi-Mac Thunderbolt 5 RDMA Worker Mode, zero-SSH cluster orchestration, 8 harness connectors (including Kimi Code &amp; DSH), and built-in Pi chat &amp; Bench.</p>
     </header>
 
     <h2>1. Downloads (Choose Your Edition)</h2>
-    <p><strong>What’s new in Beta 12:</strong> Fixes the <code>GLM-5.3-Flash</code> macOS GPU wired-memory paging cliff on stock <strong>256 GB M5 Ultra</strong> Macs (which dropped decode to 4&ndash;8 tok/s): adds automatic Metal wired-memory auto-fit (trims up to <strong>14.6 GiB</strong> of scratch, KDA, and KV buffers to stay safely below macOS wired limits with full MTP speculative decoding at full speed; 512 GB Macs 100% untouched) plus <code>F_NOCACHE</code> shard loading (eliminating 174 GiB of file-cache bloat during load), surfaces active auto-fitted context and slot counts in the UI &amp; Bench tab, and includes all Beta 11 <code>DeepSeek-V4.1-Flash TP=2</code> 2&times; 256 GB <code>mmap</code>-broadcast Engram fixes and 14-slot Lyapunov + async Engram decode optimizations.</p>
-    <p><strong>Upgrading from beta 5–11?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 12 directly from <code>rcs.ciru.ai</code> in one click.</p>
+    <p><strong>What’s new in Beta 13:</strong> Major speed upgrade for <strong>2&times; 256 GB</strong> (and <strong>4&times; 128 GB</strong>) <code>DeepSeek-V4.1-Flash</code> clusters: automatically loads <strong>Q4 split-RAM Engram</strong> (<strong>~51.6 GiB/node</strong> at TP=2, 100% RAM-resident with <strong>zero SSD I/O</strong> during prefill &amp; decode, 35&times; faster NEON dequant, ~384K ctx auto-fit leaving ~46 GiB free RAM; 2&times; 512 GB &amp; 4&times; 256 GB stay on full FP8 1M ctx untouched), configurable via <code>RCS_ENGRAM_MODE=auto|fp8|q4|mmap</code>. Adds explicit RDMA rail startup logging (<code>[rcs_dist] Ready: topo, rails_per_peer, rdma_en pairs, MTU</code>), live <code>/status</code> rail &amp; Engram telemetry, and an <code>RCS_DIST_MIN_RAILS=N</code> loud-fail check. Also bundles <a href="RCSagent.md"><code>RCSagent.md</code></a> (full CLI &amp; agent reference) inside the app and on this page, plus all Beta 12 <code>GLM-5.3-Flash</code> 256 GB wired-memory auto-fit fixes.</p>
+    <p><strong>Upgrading from beta 5–12?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 13 directly from <code>rcs.ciru.ai</code> in one click.</p>
     <p>Installing over beta 4 or earlier? Download the disk image for your edition below and replace the app in <strong>Applications</strong> once (beta 4 pointed to the previous update feed).</p>
     <div class="grid">
       <div class="card featured">
         <div class="badge-row">
-          <span class="badge blue">Kimi Edition · 207.5 MiB</span>
+          <span class="badge blue">Kimi Edition · 208.4 MiB</span>
           <span class="badge accent">4× M5 Ultra · Vision + XTML</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.12 — Kimi Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.13 — Kimi Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Full multimodal <strong>Kimi-K3.1-Pro (TP=4)</strong> with MoonViT-V2 vision, XTML tool calling, and Hybrid DSpark/ContextCopy — <strong>plus</strong> all Standard models (DeepSeek TP=1/2/4, GLM-5.3-Flash, Inkling-2-Mini, Ling 3.2 Air, LFM3) so you can switch models without swapping apps.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.12/Ciru-RCS-0.2.0-beta.12-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.12/Ciru-RCS-0.2.0-beta.12-kimi-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.13/Ciru-RCS-0.2.0-beta.13-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.13/Ciru-RCS-0.2.0-beta.13-kimi-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 0c8074786b0aa8e1bfdc022b33815b6d638f41abe1636e908d3fc1e401449dc4</div>
+        <div class="sha"><strong>SHA-256:</strong> 20da3f16a5b6ad255c430a0fc0088eca245fb123578b9cc113e64f9cf945f209</div>
       </div>
 
       <div class="card">
         <div class="badge-row">
-          <span class="badge accent">Standard Edition · 89.0 MiB</span>
+          <span class="badge accent">Standard Edition · 92.1 MiB</span>
           <span class="badge">Lean · No MLX / Vision bloat</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.12 — Standard Edition</h3>
+        <h3>Ciru RCS 0.2.0-beta.13 — Standard Edition</h3>
         <p style="color:var(--muted);font-size:14px;">Lean build for single-Mac and multi-Mac DeepSeek users. Ships <strong>DeepSeek-V4.1-Flash (TP=1 / 2 / 4)</strong>, <strong>GLM-5.3-Flash</strong>, <strong>Inkling-2-Mini</strong>, <strong>Ling 3.2 Air</strong>, <strong>LFM3 1.7B</strong>, and built-in Worker Mode without the ~110 MB Kimi vision/MLX dependencies.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.12/Ciru-RCS-0.2.0-beta.12-arm64.dmg">Download Standard Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.12/Ciru-RCS-0.2.0-beta.12-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.13/Ciru-RCS-0.2.0-beta.13-arm64.dmg">Download Standard Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.13/Ciru-RCS-0.2.0-beta.13-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 1700c1a3bbc24ed2c7fbd3efc23f794f0b9f678dea40f61fe0f2ce52c559383e</div>
+        <div class="sha"><strong>SHA-256:</strong> d6da3bc49d92c9d150dff84aa07af7bc0b07273bf6ef3d7449f4f38648836d42</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;border-color:rgba(94,234,212,0.35);">
+      <div class="badge-row">
+        <span class="badge accent">Agents &amp; Headless CLI</span>
+        <span class="badge">Bundled in Ciru RCS.app/Contents/Resources/RCSagent.md</span>
+      </div>
+      <h3>Point Your Coding Agent or Script Directly at Ciru RCS (<code>RCSagent.md</code>)</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:4px;">Complete reference for agents and automation: OpenAI API endpoints (<code>http://127.0.0.1:18753/v1</code> and <code>/status</code>), every headless launcher CLI flag, model recipe IDs and presets, single-node &amp; multi-node launch commands, RDMA rail checks, and public environment variables.</p>
+      <div class="btn-row">
+        <a class="btn secondary" href="RCSagent.md" download="RCSagent.md">Download RCSagent.md</a>
+        <a class="btn secondary" href="RCSagent.md" target="_blank" rel="noopener">View RCSagent.md</a>
       </div>
     </div>
 
@@ -188,7 +201,7 @@
         <tr><th>Feature</th><th>Standard Edition</th><th>Kimi Edition</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Download Size</strong></td><td><strong>89.0 MiB</strong> (lean)</td><td><strong>207.5 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
+        <tr><td><strong>Download Size</strong></td><td><strong>92.1 MiB</strong> (lean)</td><td><strong>208.4 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
         <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
         <tr><td><strong>GLM-5.3-Flash (oQ4e + MTP)</strong></td><td>Yes (single-node · 256 GB+)</td><td>Yes (single-node · 256 GB+)</td></tr>
         <tr><td><strong>Inkling-2-Mini (W8+BF16)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td></tr>
@@ -292,7 +305,7 @@
           <td><strong>2× 256 GB Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
           <td>Standard or Kimi</td>
           <td><strong>DeepSeek-V4.1-Flash (2 Nodes / TP=2)</strong><br>Plus all single-node models</td>
-          <td><strong>224 GB+ per node.</strong> Auto-fits ~165 GiB wired Metal (256K ctx) via file-backed <code>mmap</code>-broadcast Engram; weights live only on Mac 1 (0 B worker SSD) and stream over TB5 RDMA.</td>
+          <td><strong>224 GB+ per node.</strong> Auto-loads 100% RAM-resident Q4 split-RAM Engram (~51.6 GiB/node, zero SSD I/O during inference) and fits ~384K ctx (~46 GiB free RAM); weights live only on Mac 1 (0 B worker SSD) and stream over TB5 RDMA.</td>
         </tr>
         <tr>
           <td><strong>4× 128 GB+ Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
@@ -316,7 +329,7 @@
       </thead>
       <tbody>
         <tr><td><strong>Kimi-K3.1-Pro</strong> (MXFP4 + Vision)</td><td>Kimi</td><td>4</td><td>448 GB (4× 512 GB)</td><td>256K</td><td>27.2+</td></tr>
-        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (256K auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
+        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (~384K Q4-Engram auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>GLM-5.3-Flash</strong> (oQ4e + MTP)</td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB (~178–192 GiB auto-fit)</td><td>256K / 512K (128K–256K auto-fit on stock 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>Ling 3.2 Air</strong></td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB</td><td>256K</td><td>27.2+</td></tr>
         <tr><td><strong>Inkling-2-Mini</strong> (W8 + BF16)</td><td>Standard &amp; Kimi</td><td>1</td><td>32 GB (256K) · 48 GB (1M)</td><td>256K / 1M (8 slots)</td><td>27.2+</td></tr>
@@ -325,7 +338,7 @@
     </table>
 
     <footer>
-      <span>Ciru RCS 0.2.0-beta.12 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
+      <span>Ciru RCS 0.2.0-beta.13 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
       <span>Unlisted share link · Do not redistribute publicly</span>
     </footer>
   </div>
