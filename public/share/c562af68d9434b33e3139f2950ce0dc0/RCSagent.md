@@ -197,7 +197,35 @@ sudo sysctl iogpu.wired_limit_mb=225280
 ```
 *(Not required for normal operation — Ciru RCS auto-fits safely under default macOS limits.)*
 
+### macOS Local Network Permission & Bonjour Scoping (Multi-Node)
+
+- **Local Network permission (required on all nodes):** On macOS, open **System Settings → Privacy & Security → Local Network** and enable **Ciru RCS** on the Coordinator and every Worker Mac. Without it, worker ranks cannot reach `<master>:29500` during TCP bootstrap (`EHOSTUNREACH` / `Operation not permitted`).
+- **Bonjour interface scoping:** Ciru RCS scopes Bonjour discovery (`_ciru-rcs-worker._tcp`) to your primary LAN interface so Thunderbolt `/30` bridges and secondary NICs do not cause mDNS churn. You can override or disable Bonjour discovery via environment variables:
+  - `CIRU_MDNS_INTERFACE=en0` — pin Bonjour announcement/browsing to a specific interface.
+  - `CIRU_MDNS_DISABLE=1` — disable Bonjour completely (pair workers directly by LAN IP or hostname).
+
+### Pre-Split Local Shard Folders & `.rcs_shard_map.json`
+
+For multi-node models (such as 4-node Kimi-K3.1-Pro), Ciru RCS supports attaching existing pre-split local shard folders directly on Rank 0 and each Worker Mac **without** needing `.rcs_shard_map.json` — all ranks automatically exchange their local shard inventories over RDMA and stream any missing shards from whichever rank holds them.
+
+If some shards live on a host serving `rcs-weight-server` (port `29600`) rather than inside every rank's attached folder, you can optionally place a `.rcs_shard_map.json` file in Rank 0's model folder:
+
+```json
+{
+  "version": 1,
+  "model_dir": "Kimi-K3.1-Pro-MXFP4-80aff651",
+  "default_port": 29600,
+  "shards": {
+    "model-00001-of-000096.safetensors": "192.168.1.10:29600",
+    "model-00002-of-000096.safetensors": "192.168.1.11:29600"
+  }
+}
+```
+
+- `model_dir`: folder name under the remote `rcs-weight-server --root` directory (no path separators or `..`).
+- `shards`: maps each non-local `.safetensors` filename to `<host>:<port>` (prefer routable LAN IPs over `.local` names on multi-homed clusters). Local shards present on disk take precedence.
+
 ### Log & Data Locations
 - App data & models: `~/Library/Application Support/Ciru RCS/`
-- Engine logs: `~/Library/Application Support/Ciru RCS/logs/`
+- Engine logs: `~/Library/Application Support/Ciru RCS/Logs/engine.log`
 - Benchmark records: `~/Library/Application Support/Ciru RCS/benchmarks/`
