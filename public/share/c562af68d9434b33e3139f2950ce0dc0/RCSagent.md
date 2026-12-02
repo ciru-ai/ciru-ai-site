@@ -71,6 +71,11 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 | `--dist-topo <PATH>` | No | `""` | Optional custom RDMA topology JSON path (normally auto-discovered) |
 | `--dspark-dir <PATH>` | No | `""` | Optional path to local DSpark drafter weights (for Kimi Edition) |
 | `--shard-host-map <JSON>` | No | `""` | Optional JSON map for split-shard remote loading |
+| `--model-alias <NAME>` | No | `main` | Custom OpenAI served model ID alias (defaults to `main`) |
+| `--kv-pages <N>` | No | preset | Override paged KV cache pool size (64 tokens/page; e.g. `4096` = 256K pool) |
+| `--max-slots <N>` | No | preset | Override maximum concurrent sequence slots |
+| `--lossless-prefill` | No | off | Force FP16-NAX prefill (`RCS_PREFILL_INT8=0`) on DeepSeek-V4.1-Flash |
+| `--max-request-body-mb <MB>` | No | `64` / `256` | Override HTTP request body ceiling in MiB (default 64 MiB text / 256 MiB multimodal; HTTP 413 if exceeded) |
 
 > **Tip:** Only one server can listen on port `18753` at a time. Stop the engine in the Ciru RCS GUI before launching headlessly.
 
@@ -94,7 +99,7 @@ Default download directory on macOS:
 
 Ciru RCS automatically inspects unified memory and macOS wired GPU limits at startup so models run without swap thrashing or jetsam kills:
 
-- **DeepSeek-V4.1-Flash (`TP=2` on 2× 256 GB, or `TP=4` on 4× 128 GB):** Automatically selects RAM-resident **Q4 split-RAM Engram** (~51.6 GiB/node at `TP=2`, ~25.8 GiB/node at `TP=4`, zero SSD I/O during inference) and fits KV context cleanly inside available RAM (~256K–384K ctx on 2× 256 GB). On 2× 512 GB or 4× 256 GB, full FP8 split-RAM Engram and 1M context remain untouched.
+- **DeepSeek-V4.1-Flash (`TP=2` on 2× 256 GB, or `TP=4` on 4× 128 GB):** On 2× 256 GB Macs, `auto` selects file-backed **mmap-broadcast Engram** (`0 GiB` anonymous Engram RAM, ~161 GiB total pinned Metal + ~95 GiB OS/page-cache headroom, 256K ctx) to avoid macOS jetsam kills; opt-in `RCS_ENGRAM_MODE=q4` (~51.5 GiB/node RAM-resident Q4 Engram, 128K ctx, ~205 GiB total RSS) is available on clean/headless 2× 256 GB nodes or ≥290 GB nodes. On 4× 128 GB Macs, `auto` selects **Q4 split-RAM Engram** (~25.8 GiB/node). On 2× 512 GB or 4× 256 GB, full FP8 split-RAM Engram and 1M context remain untouched.
 - **GLM-5.3-Flash (1× 256 GB):** Automatically trims scratch/KV headroom to stay safely below macOS’s default wired GPU cap while keeping speculative decoding active. On 512 GB Macs (or 256 GB Macs with raised `iogpu.wired_limit_mb`), full presets remain untouched.
 - Check `GET /status` (`max_ctx`, `max_slots`, `engram_mode`) after startup to see the exact active limits.
 
@@ -149,7 +154,7 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 
 ### Distributed RDMA Transport (`RCS_DIST_*`)
 
-> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Mismatched values abort startup cleanly with an error.
+> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Starting in `0.2.0-beta.19` (built on `0.2.0-beta.17`/`beta.18`, unified engine `8820de5`), concurrent multi-slot Kimi-K3.1-Pro DSpark and GLM-5.3 external drafter aux-capture seeds are flushed safely before overwrites with unseeded gap-floor guards, HTTP request bodies support up to 64 MiB text / 256 MiB multimodal (configurable via `--max-request-body-mb` / `CIRU_MAX_REQUEST_BODY_BYTES`), headless CLI overrides (`--model-alias`, `--kv-pages`, `--max-slots`, `--lossless-prefill`) are supported, Inkling-2/Tess uses `LOCAL_RING=8192` + exact prefix snapshot walk + malformed tool-JSON fallback, client `max_tokens` above `max_ctx` is clamped instead of returning HTTP 400, and TB5 RDMA shard client fixes are bundled. Starting in `0.2.0-beta.16`, launching through the Ciru RCS app API automatically forwards allowlisted `RCS_DIST_*` and `RCS_ENGRAM_*` variables from the Coordinator Mac to all paired Worker Macs; for manual headless CLI launches, set identical values on every rank.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -157,13 +162,16 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 | `RCS_DIST_MIN_RAILS` | unset (`0`) | Fail loudly during startup if fewer than `N` active RDMA rails survive per peer (e.g. `RCS_DIST_MIN_RAILS=4` to guarantee all 4 cables are active). |
 | `RCS_DIST_FORCE_RAILS` | unset (auto) | Force a fixed stripe count for every collective message. Normally leave unset: auto mode uses 1 rail for small decode packets (lowest latency) and fans out across all active rails for large prefill/weight transfers. |
 | `RCS_DIST_MTU` | `auto` | Override RDMA MTU (`4096` or `1024`). |
+| `RCS_DIST_LOAD_TIMEOUT_MS` | `300000` | Bulk weight/Engram RDMA streaming & load-barrier timeout in milliseconds (`1000..3600000`; default 5 minutes). Peer disconnects (e.g. `SIGKILL`) still abort immediately via TCP EOF. |
+| `RCS_DIST_FORCE_TB_GID` | `auto` | Override Thunderbolt GID[0] fallback (`0` or `1`). Normally leave unset: `0.2.0-beta.16` automatically negotiates GID[0] fallback symmetrically per cable if RoCEv2 GID discovery is empty. |
 
 ### Memory & Model Tuning
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-node Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (broadcast to all ranks). `auto` uses `fp8` on ≥360 GB (`TP=2`) / ≥220 GB (`TP=4`), `q4` (RAM-resident, 0 disk I/O) on 2× 256 GB / 4× 128 GB, and `mmap` below that. |
+| `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-node Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (broadcast to all ranks). `auto` uses `fp8` on ≥360 GB (`TP=2`) / ≥220 GB (`TP=4`), `q4` (RAM-resident, 0 disk I/O) on ≥290 GB (`TP=2`) / ≥144 GB (`TP=4`, e.g. 4× 192 GB+), and `mmap` below that (including desktop 2× 256 GB and 4× 128 GB Macs to prevent jetsam). |
 | `RCS_GLM53_NO_AUTOFIT` | `0` | Set to `1` to bypass automatic wired-memory fitting on GLM-5.3-Flash (useful only if you manually raised `iogpu.wired_limit_mb`). |
+| `CIRU_MAX_REQUEST_BODY_BYTES` | `67108864` / `268435456` | Override HTTP request body ceiling in bytes (`64 MiB` text / `256 MiB` multimodal default, supporting 1M-token prompts; returns HTTP `413` if exceeded). |
 
 ---
 
