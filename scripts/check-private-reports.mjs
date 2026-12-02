@@ -1,10 +1,14 @@
-import { access, stat } from 'node:fs/promises';
+import { access, readFile, stat } from 'node:fs/promises';
 try { await access(new URL('../private-content/taw/index.html', import.meta.url)); } catch { throw new Error('Private TAW report payload missing. See PRIVATE_REPORTS.md; do not deploy without restoring it.'); }
 try { await access(new URL("../private-content/seven-review/index.html", import.meta.url)); } catch { throw new Error("Private Seven review payload missing. See PRIVATE_REPORTS.md; do not deploy without restoring it."); }
 
 await import("./check-bost-demo.mjs");
 
 const screeningRoom = new URL('../private-content/newlab-minimax/', import.meta.url);
+const { rewrites } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+if (!rewrites.some(route => route.source === '/newlab/minimax/interactive/' && route.destination === '/api/newlab-minimax')) {
+  throw new Error('The interactive directory URL needs an explicit Vercel rewrite.');
+}
 for (const name of [
   'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4',
   'interactive/index.html', 'interactive/styles.css', 'interactive/interactive.css', 'interactive/fonts.css',

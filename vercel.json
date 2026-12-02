@@ -47,6 +47,10 @@
       "destination": "/api/newlab-minimax"
     },
     {
+      "source": "/newlab/minimax/interactive/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
       "source": "/newlab/minimax/:path*",
       "destination": "/api/newlab-minimax"
     },
