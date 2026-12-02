@@ -5,7 +5,11 @@ try { await access(new URL("../private-content/seven-review/index.html", import.
 await import("./check-bost-demo.mjs");
 
 const screeningRoom = new URL('../private-content/newlab-minimax/', import.meta.url);
-for (const name of ['login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4']) {
+for (const name of [
+  'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4',
+  'interactive/index.html', 'interactive/styles.css', 'interactive/interactive.css', 'interactive/fonts.css',
+  'interactive/scene.js', 'interactive/media/mix.wav', 'interactive/media/tail.mp4', 'interactive/media/tail.webm',
+]) {
   const file = await stat(new URL(name, screeningRoom));
   if (!file.isFile() || !file.size) throw new Error('Missing private screening room file: ' + name);
 }

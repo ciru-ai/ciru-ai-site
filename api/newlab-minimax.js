@@ -7,6 +7,8 @@ import { pipeline } from 'node:stream/promises';
 const base = '/newlab/minimax';
 const root = path.join(process.cwd(), 'private-content', 'newlab-minimax');
 const cookieName = '__Secure-newlab_minimax';
+const indexUrl = base + '/';
+const interactiveUrl = base + '/interactive/';
 const sessionSeconds = 8 * 60 * 60;
 const failedLogins = new Map();
 const attemptWindow = 15 * 60 * 1000;
@@ -17,6 +19,14 @@ const resources = new Map([
   ['screen.css', 'text/css; charset=utf-8'],
   ['player.js', 'text/javascript; charset=utf-8'],
   ['geist.woff2', 'font/woff2'],
+  ['interactive/index.html', 'text/html; charset=utf-8'],
+  ['interactive/styles.css', 'text/css; charset=utf-8'],
+  ['interactive/interactive.css', 'text/css; charset=utf-8'],
+  ['interactive/fonts.css', 'text/css; charset=utf-8'],
+  ['interactive/scene.js', 'text/javascript; charset=utf-8'],
+  ['interactive/media/mix.wav', 'audio/wav'],
+  ['interactive/media/tail.mp4', 'video/mp4'],
+  ['interactive/media/tail.webm', 'video/webm'],
 ]);
 
 function equalText(left, right) {
@@ -38,22 +48,22 @@ function hasSession(cookieHeader, secret) {
   return expiry > now && expiry <= now + sessionSeconds && equalText(match[2], signature(match[1], secret));
 }
 
-function changeSession(res, value, maxAge) {
+function changeSession(res, value, maxAge, destination = indexUrl) {
   res.setHeader('Set-Cookie', `${cookieName}=${value}; Path=${base}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`);
   res.statusCode = 303;
-  res.setHeader('Location', base + '/');
+  res.setHeader('Location', destination);
   res.end();
 }
 
-async function showLogin(req, res, status = 200, message = '') {
+async function showLogin(req, res, destination, status = 200, message = '') {
   res.statusCode = status;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (req.method === 'HEAD') return res.end();
   const page = await readFile(path.join(root, 'login.html'), 'utf8');
-  res.end(page.replace('<!-- feedback -->', message ? `<p class="error" role="alert">${message}</p>` : ''));
+  res.end(page.replace('{{login-action}}', destination).replace('<!-- feedback -->', message ? `<p class="error" role="alert">${message}</p>` : ''));
 }
 
-async function submitLogin(req, res, password, secret) {
+async function submitLogin(req, res, password, secret, destination) {
   const address = String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   const now = Date.now();
   if (failedLogins.size >= 2048) {
@@ -63,7 +73,7 @@ async function submitLogin(req, res, password, secret) {
   const attempts = prior && prior.until > now ? prior : { count: 0, until: now + attemptWindow };
   if (attempts.count >= 10) {
     res.setHeader('Retry-After', Math.ceil((attempts.until - now) / 1000));
-    return showLogin(req, res, 429, 'Too many attempts. Try again in 15 minutes.');
+    return showLogin(req, res, destination, 429, 'Too many attempts. Try again in 15 minutes.');
   }
   if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     res.statusCode = 415;
@@ -73,11 +83,11 @@ async function submitLogin(req, res, password, secret) {
   if (typeof supplied !== 'string' || !equalText(supplied, password)) {
     attempts.count += 1;
     failedLogins.set(address, attempts);
-    return showLogin(req, res, 401, 'That password didn’t match. Try again.');
+    return showLogin(req, res, destination, 401, 'That password didn’t match. Try again.');
   }
   failedLogins.delete(address);
   const expiry = Math.floor(now / 1000) + sessionSeconds;
-  changeSession(res, `${expiry}.${signature(expiry, secret)}`, sessionSeconds);
+  changeSession(res, `${expiry}.${signature(expiry, secret)}`, sessionSeconds, destination);
 }
 
 function byteRange(header, size) {
@@ -94,10 +104,11 @@ function byteRange(header, size) {
 async function serveResource(req, res, name) {
   const file = path.join(root, name);
   const { size } = await stat(file);
-  const video = name === 'review.mp4';
-  if (video) res.setHeader('Accept-Ranges', 'bytes');
+  const type = resources.get(name);
+  const media = type.startsWith('video/') || type.startsWith('audio/');
+  if (media) res.setHeader('Accept-Ranges', 'bytes');
   let range;
-  if (video && req.headers.range) {
+  if (media && req.headers.range) {
     range = byteRange(req.headers.range, size);
     if (!range) {
       res.statusCode = 416;
@@ -107,7 +118,7 @@ async function serveResource(req, res, name) {
     res.statusCode = 206;
     res.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
   }
-  res.setHeader('Content-Type', resources.get(name));
+  res.setHeader('Content-Type', type);
   res.setHeader('Content-Length', range ? range.end - range.start + 1 : size);
   if (req.method === 'HEAD') return res.end();
   await pipeline(createReadStream(file, range), res);
@@ -121,10 +132,19 @@ export default async function handler(req, res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
   const pathname = new URL(req.url, 'https://ciru.ai').pathname;
-  const index = pathname === base || pathname === base + '/' || pathname === base + '/index.html';
-  const name = index ? 'index.html' : pathname.slice(base.length + 1);
+  if (pathname === base + '/interactive') {
+    res.statusCode = 308;
+    res.setHeader('Location', interactiveUrl);
+    return res.end();
+  }
+  const index = pathname === base || pathname === indexUrl || pathname === indexUrl + 'index.html';
+  const interactive = pathname === interactiveUrl || pathname === interactiveUrl + 'index.html';
+  const pageUrl = index ? indexUrl : interactive ? interactiveUrl : null;
+  const name = interactive ? 'interactive/index.html' : index ? 'index.html' : pathname.slice(indexUrl.length);
+  // The interactive scene uses its supplied inline font files and data-URL favicon.
+  const assetSources = interactive ? "'self' data:" : "'self'";
+  res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${assetSources}; media-src 'self'; font-src ${assetSources}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
   const logout = pathname === base + '/logout';
   if (!index && (!pathname.startsWith(base + '/') || (!resources.has(name) && !logout))) {
     res.statusCode = 404;
@@ -137,21 +157,21 @@ export default async function handler(req, res) {
     return res.end('Room access is temporarily unavailable.');
   }
   try {
-    if (req.method === 'POST' && (index || logout)) {
+    if (req.method === 'POST' && (pageUrl || logout)) {
       if (req.headers.origin !== 'https://' + req.headers.host) {
         res.statusCode = 403;
         return res.end();
       }
       if (logout) return changeSession(res, '', 0);
-      return await submitLogin(req, res, password, secret);
+      return await submitLogin(req, res, password, secret, pageUrl);
     }
     if (logout || !['GET', 'HEAD'].includes(req.method)) {
       res.statusCode = 405;
-      res.setHeader('Allow', logout ? 'POST' : index ? 'GET, HEAD, POST' : 'GET, HEAD');
+      res.setHeader('Allow', logout ? 'POST' : pageUrl ? 'GET, HEAD, POST' : 'GET, HEAD');
       return res.end();
     }
     if (!hasSession(req.headers.cookie || '', secret)) {
-      if (index) return await showLogin(req, res);
+      if (pageUrl) return await showLogin(req, res, pageUrl);
       res.statusCode = 401;
       return res.end();
     }
