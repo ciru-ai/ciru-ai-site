@@ -1,5 +1,17 @@
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 try { await access(new URL('../private-content/taw/index.html', import.meta.url)); } catch { throw new Error('Private TAW report payload missing. See PRIVATE_REPORTS.md; do not deploy without restoring it.'); }
 try { await access(new URL("../private-content/seven-review/index.html", import.meta.url)); } catch { throw new Error("Private Seven review payload missing. See PRIVATE_REPORTS.md; do not deploy without restoring it."); }
 
 await import("./check-bost-demo.mjs");
+
+const screeningRoom = new URL('../private-content/newlab-minimax/', import.meta.url);
+for (const name of ['login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4']) {
+  const file = await stat(new URL(name, screeningRoom));
+  if (!file.isFile() || !file.size) throw new Error('Missing private screening room file: ' + name);
+}
+for (const location of ['../public/newlab/minimax', '../public/private-content/newlab-minimax']) {
+  const exposed = await stat(new URL(location, import.meta.url)).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (exposed) throw new Error('Keep screening room files outside the public directory.');
+}

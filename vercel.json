@@ -39,6 +39,18 @@
   ],
   "rewrites": [
     {
+      "source": "/newlab/minimax",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/minimax/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/minimax/:path*",
+      "destination": "/api/newlab-minimax"
+    },
+    {
       "source": "/share/c562af68d9434b33e3139f2950ce0dc0",
       "destination": "/share/c562af68d9434b33e3139f2950ce0dc0/index.html"
     },
@@ -180,6 +192,10 @@
     "api/bost.js": {
       "includeFiles": "private-content/bost/**",
       "maxDuration": 60
+    },
+    "api/newlab-minimax.js": {
+      "includeFiles": "private-content/newlab-minimax/**",
+      "maxDuration": 300
     }
   }
 }
