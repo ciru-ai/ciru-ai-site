@@ -9,7 +9,7 @@ const root = path.join(process.cwd(), 'private-content', 'newlab-minimax');
 const cookieName = '__Secure-newlab_minimax';
 const indexUrl = base + '/';
 const interactiveUrl = base + '/interactive/';
-const pageUrls = [indexUrl, interactiveUrl, base + '/video/'];
+const pageUrls = [indexUrl, interactiveUrl, base + '/video/', base + '/factory/'];
 const sessionSeconds = 8 * 60 * 60;
 const failedLogins = new Map();
 const attemptWindow = 15 * 60 * 1000;
@@ -21,6 +21,9 @@ const resources = new Map([
   ['player.js', 'text/javascript; charset=utf-8'],
   ['geist.woff2', 'font/woff2'],
   ['video/index.html', 'text/html; charset=utf-8'],
+  ['factory/index.html', 'text/html; charset=utf-8'],
+  ['factory/poster.jpg', 'image/jpeg'],
+  ['factory/from-nothing-factory-1080p-music3.mp4', 'video/mp4'],
   ['interactive/index.html', 'text/html; charset=utf-8'],
   ['interactive/styles.css', 'text/css; charset=utf-8'],
   ['interactive/interactive.css', 'text/css; charset=utf-8'],
