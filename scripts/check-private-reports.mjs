@@ -14,8 +14,8 @@ for (const page of ['/newlab/minimax/interactive/', '/newlab/minimax/video/', '/
 for (const name of [
   'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4', 'video/index.html',
   'factory/index.html', 'factory/poster.jpg', 'factory/from-nothing-factory-1080p-music3.mp4',
-  'factory/interactive/index.html', 'factory/interactive/styles.css', 'factory/interactive/dist/fonts.css',
-  'factory/interactive/dist/film.js', 'factory/interactive/assets/score.m4a',
+  'factory/interactive/index.html', 'factory/interactive/styles.css', 'factory/interactive/fonts.css',
+  'factory/interactive/film.js', 'factory/interactive/assets/score.m4a',
   'interactive/index.html', 'interactive/styles.css', 'interactive/interactive.css', 'interactive/fonts.css',
   'interactive/scene.js', 'interactive/media/mix.wav', 'interactive/media/tail.mp4', 'interactive/media/tail.webm',
 ]) {
