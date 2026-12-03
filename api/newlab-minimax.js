@@ -9,7 +9,8 @@ const root = path.join(process.cwd(), 'private-content', 'newlab-minimax');
 const cookieName = '__Secure-newlab_minimax';
 const indexUrl = base + '/';
 const interactiveUrl = base + '/interactive/';
-const pageUrls = [indexUrl, interactiveUrl, base + '/video/', base + '/factory/'];
+const factoryInteractiveUrl = base + '/factory/interactive/';
+const pageUrls = [indexUrl, interactiveUrl, base + '/video/', base + '/factory/', factoryInteractiveUrl];
 const sessionSeconds = 8 * 60 * 60;
 const failedLogins = new Map();
 const attemptWindow = 15 * 60 * 1000;
@@ -24,6 +25,11 @@ const resources = new Map([
   ['factory/index.html', 'text/html; charset=utf-8'],
   ['factory/poster.jpg', 'image/jpeg'],
   ['factory/from-nothing-factory-1080p-music3.mp4', 'video/mp4'],
+  ['factory/interactive/index.html', 'text/html; charset=utf-8'],
+  ['factory/interactive/styles.css', 'text/css; charset=utf-8'],
+  ['factory/interactive/dist/fonts.css', 'text/css; charset=utf-8'],
+  ['factory/interactive/dist/film.js', 'text/javascript; charset=utf-8'],
+  ['factory/interactive/assets/score.m4a', 'audio/mp4'],
   ['interactive/index.html', 'text/html; charset=utf-8'],
   ['interactive/styles.css', 'text/css; charset=utf-8'],
   ['interactive/interactive.css', 'text/css; charset=utf-8'],
@@ -146,7 +152,7 @@ export default async function handler(req, res) {
   }
   const name = pageUrl ? pageUrl.slice(indexUrl.length) + 'index.html' : pathname.slice(indexUrl.length);
   // The interactive scene uses its supplied inline font files and data-URL favicon.
-  const assetSources = pageUrl === interactiveUrl ? "'self' data:" : "'self'";
+  const assetSources = pageUrl === interactiveUrl || pageUrl === factoryInteractiveUrl ? "'self' data:" : "'self'";
   res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${assetSources}; media-src 'self'; font-src ${assetSources}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
   const logout = pathname === base + '/logout';
   if (!pageUrl && (!pathname.startsWith(indexUrl) || (!resources.has(name) && !logout))) {
