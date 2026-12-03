@@ -11,6 +11,41 @@ const indexUrl = base + '/';
 const interactiveUrl = base + '/interactive/';
 const factoryInteractiveUrl = base + '/factory/interactive/';
 const pageUrls = [indexUrl, interactiveUrl, base + '/video/', base + '/factory/', factoryInteractiveUrl];
+const publicBase = '/newlab/from-nothing';
+const publicPages = new Map([
+  ['/', 'public-index.html'],
+  ['/full/interactive/', 'interactive/index.html'],
+  ['/full/video/', 'video/index.html'],
+  ['/rocket/interactive/', 'factory/interactive/index.html'],
+  ['/rocket/video/', 'factory/index.html'],
+]);
+const publicAssets = new Map([
+  ['/geist.woff2', 'geist.woff2'],
+  ['/full/video/film.mp4', 'review.mp4'],
+  ['/full/video/poster.jpg', 'poster.jpg'],
+  ['/full/interactive/styles.css', 'interactive/styles.css'],
+  ['/full/interactive/interactive.css', 'interactive/interactive.css'],
+  ['/full/interactive/fonts.css', 'interactive/fonts.css'],
+  ['/full/interactive/scene.js', 'interactive/scene.js'],
+  ['/full/interactive/media/mix.wav', 'interactive/media/mix.wav'],
+  ['/full/interactive/media/tail.mp4', 'interactive/media/tail.mp4'],
+  ['/full/interactive/media/tail.webm', 'interactive/media/tail.webm'],
+  ['/rocket/video/film.mp4', 'factory/from-nothing-factory-1080p-music3.mp4'],
+  ['/rocket/video/poster.jpg', 'factory/poster.jpg'],
+  ['/rocket/interactive/styles.css', 'factory/interactive/styles.css'],
+  ['/rocket/interactive/fonts.css', 'factory/interactive/fonts.css'],
+  ['/rocket/interactive/film.js', 'factory/interactive/film.js'],
+  ['/rocket/interactive/assets/score.m4a', 'factory/interactive/assets/score.m4a'],
+]);
+const publicLinks = new Map([
+  [indexUrl, '/'],
+  [base + '/video/', '/full/video/'],
+  [base + '/review.mp4', '/full/video/film.mp4'],
+  [base + '/poster.jpg', '/full/video/poster.jpg'],
+  [base + '/factory/', '/rocket/video/'],
+  [base + '/factory/poster.jpg', '/rocket/video/poster.jpg'],
+  [base + '/factory/from-nothing-factory-1080p-music3.mp4', '/rocket/video/film.mp4'],
+]);
 const sessionSeconds = 8 * 60 * 60;
 const failedLogins = new Map();
 const attemptWindow = 15 * 60 * 1000;
@@ -135,15 +170,65 @@ async function serveResource(req, res, name) {
   await pipeline(createReadStream(file, range), res);
 }
 
+function setContentPolicy(res, embeddedAssets) {
+  const sources = embeddedAssets ? "'self' data:" : "'self'";
+  res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${sources}; media-src 'self'; font-src ${sources}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
+}
+
+async function servePublic(req, res, pathname) {
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    res.statusCode = 405;
+    res.setHeader('Allow', 'GET, HEAD');
+    return res.end();
+  }
+  const route = pathname.slice(publicBase.length);
+  if (publicPages.has(route + '/')) {
+    res.statusCode = 308;
+    res.setHeader('Location', pathname + '/');
+    return res.end();
+  }
+  const page = publicPages.get(route);
+  const asset = publicAssets.get(route);
+  if (!page && !asset) {
+    res.statusCode = 404;
+    return res.end();
+  }
+  setContentPolicy(res, route.endsWith('/interactive/'));
+  res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+  if (asset) return serveResource(req, res, asset);
+
+  const html = await readFile(path.join(root, page), 'utf8');
+  const body = html.replace(/\/newlab\/minimax\/[^"']*/g, original => {
+    const replacement = publicLinks.get(original);
+    return replacement ? publicBase + replacement : original;
+  });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Content-Length', Buffer.byteLength(body));
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function fileUnavailable(req, res, error) {
+  if (req.aborted || res.destroyed) return;
+  console.error('New Lab file unavailable:', error.code || 'read error');
+  if (res.headersSent) return res.destroy();
+  res.removeHeader('Content-Length');
+  res.setHeader('Cache-Control', 'no-store');
+  res.statusCode = 500;
+  res.end('Unable to open this file.');
+}
+
 export default async function handler(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  const pathname = new URL(req.url, 'https://ciru.ai').pathname;
+  if (pathname === publicBase || pathname.startsWith(publicBase + '/')) {
+    return servePublic(req, res, pathname).catch(error => fileUnavailable(req, res, error));
+  }
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('CDN-Cache-Control', 'no-store');
   res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
   res.setHeader('Vary', 'Cookie');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'same-origin');
-  const pathname = new URL(req.url, 'https://ciru.ai').pathname;
   const pageUrl = pageUrls.find(url => pathname === url || pathname === url + 'index.html' || pathname + '/' === url);
   if (pageUrl && pathname !== base && pathname + '/' === pageUrl) {
     res.statusCode = 308;
@@ -152,8 +237,7 @@ export default async function handler(req, res) {
   }
   const name = pageUrl ? pageUrl.slice(indexUrl.length) + 'index.html' : pathname.slice(indexUrl.length);
   // The interactive scene uses its supplied inline font files and data-URL favicon.
-  const assetSources = pageUrl === interactiveUrl || pageUrl === factoryInteractiveUrl ? "'self' data:" : "'self'";
-  res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${assetSources}; media-src 'self'; font-src ${assetSources}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
+  setContentPolicy(res, pageUrl === interactiveUrl || pageUrl === factoryInteractiveUrl);
   const logout = pathname === base + '/logout';
   if (!pageUrl && (!pathname.startsWith(indexUrl) || (!resources.has(name) && !logout))) {
     res.statusCode = 404;
@@ -186,11 +270,6 @@ export default async function handler(req, res) {
     }
     await serveResource(req, res, name);
   } catch (error) {
-    if (req.aborted || res.destroyed) return;
-    console.error('New Lab file unavailable:', error.code || 'read error');
-    if (res.headersSent) return res.destroy();
-    res.removeHeader('Content-Length');
-    res.statusCode = 500;
-    res.end('Unable to open this file.');
+    return fileUnavailable(req, res, error);
   }
 }

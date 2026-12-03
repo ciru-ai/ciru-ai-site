@@ -39,6 +39,34 @@
   ],
   "rewrites": [
     {
+      "source": "/newlab/from-nothing",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/full/interactive/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/full/video/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/rocket/interactive/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/rocket/video/",
+      "destination": "/api/newlab-minimax"
+    },
+    {
+      "source": "/newlab/from-nothing/:path*",
+      "destination": "/api/newlab-minimax"
+    },
+    {
       "source": "/newlab/minimax",
       "destination": "/api/newlab-minimax"
     },

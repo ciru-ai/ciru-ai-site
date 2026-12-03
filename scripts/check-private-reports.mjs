@@ -11,8 +11,14 @@ for (const page of ['/newlab/minimax/interactive/', '/newlab/minimax/video/', '/
     throw new Error('Missing private screening room rewrite for ' + page);
   }
 }
+for (const page of ['/', '/full/interactive/', '/full/video/', '/rocket/interactive/', '/rocket/video/']) {
+  const source = '/newlab/from-nothing' + page;
+  if (!rewrites.some(route => route.source === source && route.destination === '/api/newlab-minimax')) {
+    throw new Error('Missing public From Nothing rewrite for ' + source);
+  }
+}
 for (const name of [
-  'login.html', 'index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4', 'video/index.html',
+  'login.html', 'index.html', 'public-index.html', 'screen.css', 'player.js', 'geist.woff2', 'poster.jpg', 'review.mp4', 'video/index.html',
   'factory/index.html', 'factory/poster.jpg', 'factory/from-nothing-factory-1080p-music3.mp4',
   'factory/interactive/index.html', 'factory/interactive/styles.css', 'factory/interactive/fonts.css',
   'factory/interactive/film.js', 'factory/interactive/assets/score.m4a',
