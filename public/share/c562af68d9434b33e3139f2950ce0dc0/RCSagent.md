@@ -76,6 +76,9 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 | `--max-slots <N>` | No | preset | Override maximum concurrent sequence slots |
 | `--lossless-prefill` | No | off | Force FP16-NAX prefill (`RCS_PREFILL_INT8=0`) on DeepSeek-V4.1-Flash |
 | `--max-request-body-mb <MB>` | No | `64` / `256` | Override HTTP request body ceiling in MiB (default 64 MiB text / 256 MiB multimodal; HTTP 413 if exceeded) |
+| `--model-spec <PATH>` | No | `""` | Path to a custom local model spec JSON (used automatically by `+ Add local model / CVQ folder…` so custom folders launch cleanly from read-only signed app bundles) |
+| `--cvq-dir <PATH>` | No | `""` | Path to packed Inkling-2 CVQ directory (`codebook256.u8` + `L{i}_{w13,w2}.{vq4,g4}`) |
+| `--cvq-mode <MODE>` | No | preset | Packed CVQ tier for Inkling-2-Mini (`cvq3` or `cvq4`) |
 
 > **Tip:** Only one server can listen on port `18753` at a time. Stop the engine in the Ciru RCS GUI before launching headlessly.
 
@@ -93,7 +96,11 @@ Default download directory on macOS:
 | **Inkling-2-Mini** | `inkling-2-mini` | `balanced` (256K), `long-context` (1M) | `1` | 32 GB (256K), 48 GB (1M) | Standard & Kimi |
 | **Ling 3.2 Air** | `ling32-air-fp8` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 256 GB | Standard & Kimi |
 | **Liquid LFM3 1.7B** | `lfm3-1.7b-q4` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 8 GB / 16 GB | Standard & Kimi |
+| **Amazon Ergo 1.1T-A55B CVQ** | `ergo-cvq` | `balanced` (256K), `long-context` (512K) | `1`, `2` | 448 GB (`1`), 224 GB (`2`) | Standard & Kimi (local) |
+| **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` (256K), `cvq3-1m` (1M), `cvq4-balanced` (256K), `cvq4-1m` (1M) | `1` | 32–36 GB (256K), 48 GB (1M) | Standard & Kimi (local) |
 | **Kimi-K3.1-Pro** | `kimi-k3.1-pro-mxfp4` | `balanced` (256K), `long-context` (512K) | `4` | 448 GB (4× 512 GB) | Kimi only |
+
+> **Custom Local & CVQ Folders:** Use **+ Add local model / CVQ folder…** in the Models header (or `POST /api/models/add_local`) to attach any supported architecture or different CVQ weight pack side-by-side. Entries persist in `<data_dir>/custom_models.json` and launch through `--model-spec`.
 
 ### Automatic Memory Fitting on 256 GB / 128 GB Macs
 
@@ -154,7 +161,7 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 
 ### Distributed RDMA Transport (`RCS_DIST_*`)
 
-> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Starting in `0.2.0-beta.20` (built on `0.2.0-beta.19`, unified engine `1a4974a` / hardened workers `8820de5`), every model family streams OpenAI `tool_calls` arguments incrementally token-by-token (DeepSeek-V4.1, Kimi-K3.1-Pro, Inkling-2/Tess, GLM-5.3-Flash, Ling 3.2 Air, LingSante, Qwen, and Liquid LFM3) with elapsed-time SSE `: keepalive` heartbeats (`RCS_SSE_KEEPALIVE_S`, default 15s) so large file-writing tool calls and long prefills never trigger client stream-stall timeouts; additionally, from `0.2.0-beta.19`, concurrent multi-slot Kimi-K3.1-Pro DSpark and GLM-5.3 external drafter aux-capture seeds are flushed safely before overwrites with unseeded gap-floor guards, HTTP request bodies support up to 64 MiB text / 256 MiB multimodal (configurable via `--max-request-body-mb` / `CIRU_MAX_REQUEST_BODY_BYTES`), headless CLI overrides (`--model-alias`, `--kv-pages`, `--max-slots`, `--lossless-prefill`) are supported, Inkling-2/Tess uses `LOCAL_RING=8192` + exact prefix snapshot walk + malformed tool-JSON fallback, client `max_tokens` above `max_ctx` is clamped instead of returning HTTP 400, and TB5 RDMA shard client fixes are bundled. Starting in `0.2.0-beta.16`, launching through the Ciru RCS app API automatically forwards allowlisted `RCS_DIST_*` and `RCS_ENGRAM_*` variables from the Coordinator Mac to all paired Worker Macs; for manual headless CLI launches, set identical values on every rank.
+> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Starting in `0.2.0-beta.22` (built on `0.2.0-beta.21`, unified engine & all 8 hardened Metal 4.1 workers `090d4be`), Ciru RCS adds per-model tested node-count selection (`DeepSeek-V4.1: 1/2/4`, `Amazon Ergo 1.1T-A55B CVQ: 1/2`, `Kimi-K3.1-Pro: 4`, single-node models: `1`), built-in local CVQ cards plus `+ Add local model / CVQ folder…` side-by-side custom weight import (`custom_models.json` + `--model-spec`), qualified 1-node & 2-node TP=2/EP=2 Amazon Ergo 1.1T-A55B CVQ (`ergo-worker`, 2×256 GB wired auto-fit, 1-pass batched DSpark, and `ErgoStreamParser` `<ctrl1>`–`<ctrl4>`/`<ctrl100>` reasoning & tool streaming), and Inkling-2-Mini packed CVQ-3 (`3.13 bpw`) / CVQ-4 (`4.13 bpw`) with 1-pass batched DSpark and `F_NOCACHE` CVQ pread; from `0.2.0-beta.21` (`2305a64`), all backends load safetensors through a 16 KiB-aligned `F_NOCACHE` bounce buffer (0 MiB APFS UBC page-cache growth during load), GLM-5.3-Flash tightens its stock 256 GB wired auto-fit (69% cap -> ~175.7 GiB while keeping MTP-0 active, logging `iogpu.wired_limit_mb`/`wired_lwm_mb`/`dynamic_lwm`), and all distributed TP backends include AGX `waitForEvent` watchdog fallthrough detection plus GPU-pulsed RDMA barriers eliminating IOGPU anti-phase eviction ping-pong; from `0.2.0-beta.20` (`1a4974a`), every model family streams OpenAI `tool_calls` arguments incrementally token-by-token (DeepSeek-V4.1, Kimi-K3.1-Pro, Inkling-2/Tess, GLM-5.3-Flash, Ling 3.2 Air, LingSante, Qwen, and Liquid LFM3) with elapsed-time SSE `: keepalive` heartbeats (`RCS_SSE_KEEPALIVE_S`, default 15s) so large file-writing tool calls and long prefills never trigger client stream-stall timeouts; additionally, from `0.2.0-beta.19`, concurrent multi-slot Kimi-K3.1-Pro DSpark and GLM-5.3 external drafter aux-capture seeds are flushed safely before overwrites with unseeded gap-floor guards, HTTP request bodies support up to 64 MiB text / 256 MiB multimodal (configurable via `--max-request-body-mb` / `CIRU_MAX_REQUEST_BODY_BYTES`), headless CLI overrides (`--model-alias`, `--kv-pages`, `--max-slots`, `--lossless-prefill`) are supported, Inkling-2/Tess uses `LOCAL_RING=8192` + exact prefix snapshot walk + malformed tool-JSON fallback, client `max_tokens` above `max_ctx` is clamped instead of returning HTTP 400, and TB5 RDMA shard client fixes are bundled. Starting in `0.2.0-beta.16`, launching through the Ciru RCS app API automatically forwards allowlisted `RCS_DIST_*` and `RCS_ENGRAM_*` variables from the Coordinator Mac to all paired Worker Macs; for manual headless CLI launches, set identical values on every rank.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -165,7 +172,14 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 | `RCS_DIST_LOAD_TIMEOUT_MS` | `300000` | Bulk weight/Engram RDMA streaming & load-barrier timeout in milliseconds (`1000..3600000`; default 5 minutes). Peer disconnects (e.g. `SIGKILL`) still abort immediately via TCP EOF. |
 | `RCS_DIST_FORCE_TB_GID` | `auto` | Override Thunderbolt GID[0] fallback (`0` or `1`). Normally leave unset: `0.2.0-beta.16` automatically negotiates GID[0] fallback symmetrically per cable if RoCEv2 GID discovery is empty. |
 
-### Memory & Model Tuning
+### Memory, CVQ & Model Tuning
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `RCS_CVQ_DIR` | `""` | Packed CVQ directory for Inkling-2-Mini CVQ (set automatically from `--cvq-dir`) |
+| `RCS_CVQ_MODE` | `""` | Active Inkling-2 packed CVQ tier (`cvq3` or `cvq4`; set automatically from `--cvq-mode`) |
+| `RCS_ERGO_DSPARK_DIR` | auto | Path to companion `Amazon-Ergo-DSpark*` drafter weights (auto-discovered in sibling folder when present) |
+| `RCS_ERGO_CVQ_*` | auto | Forwarded from Coordinator to paired Worker ranks on 2-node Ergo CVQ (`SPARSE_MAX_M`, `DN_INT8`, `DENSE_Q6`, `DENSE_Q4`) |
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -201,7 +215,7 @@ ibv_devinfo | grep -E "hca_id|state|active_mtu|link_layer"
 
 If you want to run larger single-node contexts (e.g. full 512K GLM-5.3-Flash) on a standalone 256 GB Mac, you can raise macOS’s GPU wired cap until reboot:
 ```bash
-sudo sysctl iogpu.wired_limit_mb=225280
+sudo sysctl -w iogpu.wired_limit_mb=229376 iogpu.wired_lwm_mb=204800 iogpu.dynamic_lwm=0
 ```
 *(Not required for normal operation — Ciru RCS auto-fits safely under default macOS limits.)*
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="color-scheme" content="dark">
-  <title>Ciru RCS 0.2.0-beta.20 — Private Beta Guide &amp; Downloads</title>
+  <title>Ciru RCS 0.2.0-beta.22 — Private Beta Guide &amp; Downloads</title>
   <style>
     :root {
       --bg: #0b0d10;
@@ -142,42 +142,42 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.20 · Apple M5 / M6 Private Beta</div>
+      <div class="eyebrow"><span class="dot"></span>Ciru RCS · 0.2.0-beta.22 · Apple M5 / M6 Private Beta</div>
       <h1>Ciru RCS Mac — Setup Guide &amp; Downloads</h1>
       <p class="lead">Native Metal 4.1 inference console with built-in multi-Mac Thunderbolt 5 RDMA Worker Mode, zero-SSH cluster orchestration, 8 harness connectors (including Kimi Code &amp; DSH), and built-in Pi chat &amp; Bench.</p>
     </header>
 
     <h2>1. Downloads (Choose Your Edition)</h2>
-    <p><strong>What’s new in Beta 20:</strong> Universal incremental token-by-token OpenAI <code>tool_calls</code> streaming across <em>every</em> model family (DeepSeek-V4.1, Kimi-K3.1-Pro, Inkling-2/Tess, GLM-5.3-Flash, Ling 3.2 Air, LingSante, Qwen, and Liquid LFM3) plus elapsed-time SSE <code>: keepalive</code> heartbeats so large file-writing tool calls and long prefills never stall OpenAI streaming clients (unified runtime <code>1a4974a</code> / hardened Metal 4.1 workers <code>8820de5</code>). Includes all Wave 4/5 Metal 4.1 optimizations, concurrent multi-slot Kimi-K3.1 &amp; GLM-5.3 aux-capture seed safety, 64/256 MiB HTTP body limits, headless CLI flags, Inkling-2 <code>LOCAL_RING=8192</code> + exact prefix snapshot walk, and TB5 RDMA shard client fixes.</p>
-    <p><strong>Upgrading from beta 5–18?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 19 directly from <code>rcs.ciru.ai</code> in one click.</p>
+    <p><strong>What’s new in Beta 22:</strong> Per-model tested <strong>Node Picker</strong> across every model card (DeepSeek-V4.1 <code>1/2/4</code> nodes, Amazon Ergo 1.1T-A55B CVQ <code>1/2</code> nodes, Kimi-K3.1-Pro <code>4</code> nodes, single-node models <code>1</code> node), qualified 1-node &amp; 2-node <code>TP=2/EP=2</code> <strong>Amazon Ergo 1.1T-A55B CVQ</strong> (<code>ergo-worker</code> with 2&times;256 GB wired auto-fit, 1-pass batched DSpark, and <code>ErgoStreamParser</code> <code>&lt;ctrl1&gt;</code>&ndash;<code>&lt;ctrl4&gt;</code>/<code>&lt;ctrl100&gt;</code> reasoning &amp; tool streaming), <strong>Inkling-2-Mini CVQ-3 / CVQ-4</strong> (3.13 / 4.13 bpw with 1-pass batched DSpark), and <strong>+ Add local model / CVQ folder…</strong> to attach any supported architecture or different CVQ weights side-by-side (unified engine &amp; all 8 hardened Metal 4.1 workers <code>090d4be</code>). Also rolls up all Beta 21 &amp; Beta 20 fixes: 16 KiB-aligned <code>F_NOCACHE</code> safetensors/CVQ pread (0 MiB APFS UBC page-cache growth), tighter stock 256 GB GLM-5.3 wired auto-fit, AGX <code>waitForEvent</code> watchdog detection, GPU-pulsed RDMA barriers, universal incremental OpenAI <code>tool_calls</code> streaming, and SSE <code>: keepalive</code> heartbeats.</p>
+    <p><strong>Upgrading from beta 5–20?</strong> Click <strong>Check for updates</strong> inside Ciru RCS and then <strong>Update &amp; Restart</strong> — it pulls beta 22 directly from <code>rcs.ciru.ai</code> in one click.</p>
     <p>Installing over beta 4 or earlier? Download the disk image for your edition below and replace the app in <strong>Applications</strong> once (beta 4 pointed to the previous update feed).</p>
     <div class="grid">
       <div class="card featured">
         <div class="badge-row">
-          <span class="badge blue">Kimi Edition · 207.6 MiB</span>
+          <span class="badge blue">Kimi Edition · 209.8 MiB</span>
           <span class="badge accent">4× M5 Ultra · Vision + XTML</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.20 — Kimi Edition</h3>
-        <p style="color:var(--muted);font-size:14px;">Full multimodal <strong>Kimi-K3.1-Pro (TP=4)</strong> with MoonViT-V2 vision, XTML tool calling, and Hybrid DSpark/ContextCopy — <strong>plus</strong> all Standard models (DeepSeek TP=1/2/4, GLM-5.3-Flash, Inkling-2-Mini, Ling 3.2 Air, LFM3) so you can switch models without swapping apps.</p>
+        <h3>Ciru RCS 0.2.0-beta.22 — Kimi Edition</h3>
+        <p style="color:var(--muted);font-size:14px;">Full multimodal <strong>Kimi-K3.1-Pro (TP=4)</strong> with MoonViT-V2 vision, XTML tool calling, and Hybrid DSpark/ContextCopy — <strong>plus</strong> all Standard models (DeepSeek TP=1/2/4, Amazon Ergo 1.1T CVQ TP=1/2, Inkling-2-Mini W8 &amp; CVQ-3/4, GLM-5.3-Flash, Ling 3.2 Air, LFM3) so you can switch models without swapping apps.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.20/Ciru-RCS-0.2.0-beta.20-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.20/Ciru-RCS-0.2.0-beta.20-kimi-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.22/Ciru-RCS-0.2.0-beta.22-kimi-arm64.dmg">Download Kimi Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.22/Ciru-RCS-0.2.0-beta.22-kimi-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 565f7d549ff0470174140c1791ca5fc90b05a2027ed13c621cdfa864d58f770d</div>
+        <div class="sha"><strong>SHA-256:</strong> 8500923f3a5ef0602d8d2d3917d69e4a4ece7fc36246e3b5d071e0d823a9b619</div>
       </div>
 
       <div class="card">
         <div class="badge-row">
-          <span class="badge accent">Standard Edition · 92.1 MiB</span>
+          <span class="badge accent">Standard Edition · 95.5 MiB</span>
           <span class="badge">Lean · No MLX / Vision bloat</span>
         </div>
-        <h3>Ciru RCS 0.2.0-beta.20 — Standard Edition</h3>
-        <p style="color:var(--muted);font-size:14px;">Lean build for single-Mac and multi-Mac DeepSeek users. Ships <strong>DeepSeek-V4.1-Flash (TP=1 / 2 / 4)</strong>, <strong>GLM-5.3-Flash</strong>, <strong>Inkling-2-Mini</strong>, <strong>Ling 3.2 Air</strong>, <strong>LFM3 1.7B</strong>, and built-in Worker Mode without the ~110 MB Kimi vision/MLX dependencies.</p>
+        <h3>Ciru RCS 0.2.0-beta.22 — Standard Edition</h3>
+        <p style="color:var(--muted);font-size:14px;">Lean build for single-Mac and multi-Mac DeepSeek users. Ships <strong>DeepSeek-V4.1-Flash (TP=1 / 2 / 4)</strong>, <strong>Amazon Ergo 1.1T CVQ (TP=1 / 2)</strong>, <strong>Inkling-2-Mini (W8 &amp; CVQ-3/4)</strong>, <strong>GLM-5.3-Flash</strong>, <strong>Ling 3.2 Air</strong>, <strong>LFM3 1.7B</strong>, local CVQ folder import, and built-in Worker Mode without the ~110 MB Kimi vision/MLX dependencies.</p>
         <div class="btn-row">
-          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.20/Ciru-RCS-0.2.0-beta.20-arm64.dmg">Download Standard Edition (.dmg)</a>
-          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.20/Ciru-RCS-0.2.0-beta.20-arm64.dmg.sha256">.sha256</a>
+          <a class="btn" href="https://rcs.ciru.ai/releases/0.2.0-beta.22/Ciru-RCS-0.2.0-beta.22-arm64.dmg">Download Standard Edition (.dmg)</a>
+          <a class="btn secondary" href="https://rcs.ciru.ai/releases/0.2.0-beta.22/Ciru-RCS-0.2.0-beta.22-arm64.dmg.sha256">.sha256</a>
         </div>
-        <div class="sha"><strong>SHA-256:</strong> 56c21ada5d87466f5ff9a2ae258529c1f4d80f91f05e2e73e2eddf44994dd452</div>
+        <div class="sha"><strong>SHA-256:</strong> 258c91c55ad79ae822d35b8879527e510ae0991c69e67233f91a6c2825566031</div>
       </div>
     </div>
 
@@ -201,10 +201,11 @@
         <tr><th>Feature</th><th>Standard Edition</th><th>Kimi Edition</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Download Size</strong></td><td><strong>92.1 MiB</strong> (lean)</td><td><strong>207.6 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
+        <tr><td><strong>Download Size</strong></td><td><strong>95.5 MiB</strong> (lean)</td><td><strong>209.8 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
         <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
         <tr><td><strong>GLM-5.3-Flash (oQ4e + MTP)</strong></td><td>Yes (single-node · 256 GB+)</td><td>Yes (single-node · 256 GB+)</td></tr>
-        <tr><td><strong>Inkling-2-Mini (W8+BF16)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td></tr>
+        <tr><td><strong>Amazon Ergo 1.1T-A55B CVQ</strong></td><td>Yes — <code>1</code> or <code>2</code> nodes (local CVQ · 2&times;256 GB auto-fit)</td><td>Yes — <code>1</code> or <code>2</code> nodes (local CVQ · 2&times;256 GB auto-fit)</td></tr>
+        <tr><td><strong>Inkling-2-Mini (W8 &amp; CVQ-3/4)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx · local CVQ)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx · local CVQ)</td></tr>
         <tr><td><strong>Ling 3.2 Air &amp; LFM3 1.7B</strong></td><td>Yes (single-node)</td><td>Yes (single-node)</td></tr>
         <tr><td><strong>Kimi-K3.1-Pro (TP=4)</strong></td><td>Not included</td><td><strong>Yes</strong> — Text, Reasoning, XTML Tools, MoonViT-V2 Vision, DSpark</td></tr>
         <tr><td><strong>Built-In Worker Mode</strong></td><td>Yes (zero-SSH pairing &amp; TB5 RDMA)</td><td>Yes (zero-SSH pairing &amp; TB5 RDMA)</td></tr>
@@ -332,13 +333,14 @@
         <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (~384K Q4-Engram auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>GLM-5.3-Flash</strong> (oQ4e + MTP)</td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB (~178–192 GiB auto-fit)</td><td>256K / 512K (128K–256K auto-fit on stock 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>Ling 3.2 Air</strong></td><td>Standard &amp; Kimi</td><td>1</td><td>256 GB</td><td>256K</td><td>27.2+</td></tr>
-        <tr><td><strong>Inkling-2-Mini</strong> (W8 + BF16)</td><td>Standard &amp; Kimi</td><td>1</td><td>32 GB (256K) · 48 GB (1M)</td><td>256K / 1M (8 slots)</td><td>27.2+</td></tr>
+        <tr><td><strong>Amazon Ergo 1.1T-A55B CVQ</strong> (3.25 bpw)</td><td>Standard &amp; Kimi (local)</td><td>1 / 2</td><td>448 GB (TP1) · 224 GB (TP2 · 2&times;256 GB auto-fit)</td><td>256K / 512K (8 slots)</td><td>27.2+</td></tr>
+        <tr><td><strong>Inkling-2-Mini</strong> (W8 &amp; CVQ-3/4)</td><td>Standard &amp; Kimi</td><td>1</td><td>32–36 GB (256K) · 48 GB (1M)</td><td>256K / 1M (8 slots)</td><td>27.2+</td></tr>
         <tr><td><strong>Liquid LFM3 1.7B</strong> (4-bit)</td><td>Standard &amp; Kimi</td><td>1</td><td>8 GB</td><td>64K / 256K</td><td>27.0+</td></tr>
       </tbody>
     </table>
 
     <footer>
-      <span>Ciru RCS 0.2.0-beta.20 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
+      <span>Ciru RCS 0.2.0-beta.22 · Private Beta · Apple Silicon M5 / M6 (Metal 4.1)</span>
       <span>Unlisted share link · Do not redistribute publicly</span>
     </footer>
   </div>
