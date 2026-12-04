@@ -96,10 +96,12 @@ Default download directory on macOS:
 | **Inkling-2-Mini** | `inkling-2-mini` | `balanced` (256K), `long-context` (1M) | `1` | 32 GB (256K), 48 GB (1M) | Standard & Kimi |
 | **Ling 3.2 Air** | `ling32-air-fp8` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 256 GB | Standard & Kimi |
 | **Liquid LFM3 1.7B** | `lfm3-1.7b-q4` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 8 GB / 16 GB | Standard & Kimi |
-| **Amazon Ergo 1.1T-A55B CVQ** | `ergo-cvq` | `balanced` (256K), `long-context` (512K) | `1`, `2` | 448 GB (`1`), 224 GB (`2`) | Standard & Kimi (local) |
-| **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` (256K), `cvq3-1m` (1M), `cvq4-balanced` (256K), `cvq4-1m` (1M) | `1` | 32–36 GB (256K), 48 GB (1M) | Standard & Kimi (local) |
+| **Amazon Ergo 1.1T-A55B CVQ** | `ergo-cvq` | `balanced` (256K), `long-context` (512K) | `1`, `2` | 448 GB (`1`), 224 GB (`2`) | Standard & Kimi |
+| **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` (256K), `cvq3-1m` (1M), `cvq4-balanced` (256K), `cvq4-1m` (1M) | `1` | 32–36 GB (256K), 48 GB (1M) | Standard & Kimi |
 | **Kimi-K3.1-Pro** | `kimi-k3.1-pro-mxfp4` | `balanced` (256K), `long-context` (512K) | `4` | 448 GB (4× 512 GB) | Kimi only |
 
+> **CVQ downloads (from `0.2.0-beta.23`):** **Download & load** on the **Amazon Ergo 1.1T-A55B CVQ** card fetches the weights from `jcbtc/M5-Ultra-512-CVQ-Amazon-Ergo-1.1T` (487.2 GB) and the drafter from `Amazon-FMR/Ergo-dspark` (6.5 GB, stored in `Models/Ergo-dspark`). On the **Inkling-2-Mini CVQ** card it fetches the CVQ pack from `jcbtc/M5-Ultra-256-CVQ-Inkling-2-Mini` (22.3 GB, stored in `Models/M5-Ultra-256-CVQ-Inkling-2-Mini`) and, when it is not on the Mac yet, the original `thinkingmachines/Inkling-2-Mini` checkpoint (20.2 GB), which the **Inkling-2-Mini** card shares. Every file is pinned to a commit and verified by size and SHA-256; an interrupted download resumes. `POST /api/engine/download` with `{"model": "ergo-cvq", "preset": "balanced"}` does the same from a script. **Use local folder…** still attaches weights that are already on disk.
+>
 > **Custom Local & CVQ Folders:** Use **+ Add local model / CVQ folder…** in the Models header (or `POST /api/models/add_local`) to attach any supported architecture or different CVQ weight pack side-by-side. Entries persist in `<data_dir>/custom_models.json` and launch through `--model-spec`.
 
 ### Automatic Memory Fitting on 256 GB / 128 GB Macs
