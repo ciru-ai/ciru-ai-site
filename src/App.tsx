@@ -46,7 +46,7 @@ const selectedWork = [
     number: "03",
     title: "Open model releases",
     body: "Low-bit, accelerator-aware model artifacts with practical run notes and measured results on Hugging Face.",
-    href: "https://huggingface.co/jcbtc",
+    href: "https://huggingface.co/ciruai",
     label: "Browse the models",
   },
 ];
@@ -65,7 +65,7 @@ const resources = [
   {
     title: "Hugging Face",
     note: "Models and downloadable artifacts",
-    href: "https://huggingface.co/jcbtc",
+    href: "https://huggingface.co/ciruai",
   },
   {
     title: "GitHub",
