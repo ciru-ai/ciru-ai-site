@@ -301,8 +301,8 @@
       </thead>
       <tbody>
         <tr><td><strong>Download Size</strong></td><td><strong>98.6 MiB</strong> (lean)</td><td><strong>209.4 MiB</strong> (includes MLX / NumPy / Pillow / tiktoken)</td></tr>
-        <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code>, <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
-        <tr><td><strong>Amazon Ergo 1.1T CVQ</strong></td><td>Yes — <code>1</code> or <code>2</code> nodes (512 GB per Mac)</td><td>Yes — <code>1</code> or <code>2</code> nodes (512 GB per Mac)</td></tr>
+        <tr><td><strong>DeepSeek-V4.1-Flash</strong></td><td>Yes — <code>1</code> (<strong>256 GB CVQ-v2 @ 1M ctx</strong> · 512 GB MXFP4), <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td><td>Yes — <code>1</code> (<strong>256 GB CVQ-v2 @ 1M ctx</strong> · 512 GB MXFP4), <code>2</code>, or <code>4</code> nodes (TB5 RDMA)</td></tr>
+        <tr><td><strong>Amazon Ergo 1.1T CVQ</strong></td><td>Yes — <code>1× 512 GB</code> or <code>2× 256 GB</code> lossless (<strong>CVQ-v2.3 417.8 GiB · 0.01743 KL</strong> &amp; v1)</td><td>Yes — <code>1× 512 GB</code> or <code>2× 256 GB</code> lossless (<strong>CVQ-v2.3 417.8 GiB · 0.01743 KL</strong> &amp; v1)</td></tr>
         <tr><td><strong>GLM-5.3-Flash CVQ (3.88 bpw BF16-CVQ + MTP)</strong></td><td>Yes (single-node · stock 256 GB · 528K ctx)</td><td>Yes (single-node · stock 256 GB · 528K ctx)</td></tr>
         <tr><td><strong>GLM-5.3-Flash (oQ4e + MTP)</strong></td><td>Yes (single-node · 256 GB+)</td><td>Yes (single-node · 256 GB+)</td></tr>
         <tr><td><strong>Inkling-2-Mini (W8+BF16)</strong></td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td><td>Yes (single-node · 32 GB+ · up to 1M ctx)</td></tr>
@@ -394,20 +394,20 @@
         <tr>
           <td><strong>1× 256 GB Mac</strong><br><span style="color:var(--muted);font-size:12px;">M5 / M6 Ultra / Studio</span></td>
           <td>Standard or Kimi</td>
-          <td><strong>GLM-5.3-Flash</strong> (~178–182 GiB auto-fit on stock 256 GB)<br><strong>Ling 3.2 Air</strong><br><strong>Inkling-2-Mini</strong>, <strong>Inkling-2-Mini CVQ</strong> &amp; <strong>LFM3 1.7B</strong></td>
-          <td><strong>Best single-256 GB frontier model:</strong> GLM-5.3-Flash CVQ (150.43 GiB, runs stock 256 GB Macs at full 528K ctx with zero throttling, 51.6 tok/s plain / 85.7 tok/s hybrid MTP-0). DeepSeek-V4.1-Flash does <em>not</em> fit on 1× 256 GB.</td>
+          <td><strong>DeepSeek-V4.1-Flash CVQ-v2 (1 Node · up to 1M ctx)</strong><br><strong>GLM-5.3-Flash CVQ</strong> (150.43 GiB · 528K ctx) &amp; oQ4e<br><strong>ERNIE-5.5-Flash-Preview</strong> · <strong>Ling 3.2 Air</strong><br><strong>Inkling-2-Mini</strong> (original &amp; CVQ) · <strong>Qwen4-35B-A3B</strong> · <strong>LFM3 1.7B</strong></td>
+          <td><strong>DeepSeek-V4.1-Flash now fits on 1× stock 256 GB via CVQ-v2</strong> (2.58 bpw, 180.1 GiB weights): <strong>191.7 GiB wired @ 256K</strong> and <strong>207.3 GiB wired @ full 1M ctx</strong> (<code>SwaWinPool</code>, 0 <code>sysctl</code> edits, 55.9 tok/s plain / 102.4 tok/s hybrid avg, lazy Metal 4.1 vision, NVMe prefix cache). Native MXFP4 DeepSeek still requires 512 GB or 2× 256 GB. Also runs <strong>GLM-5.3-Flash CVQ</strong> at full 528K ctx (51.6 plain / 85.7 hybrid).</td>
         </tr>
         <tr>
           <td><strong>1× 512 GB Mac</strong><br><span style="color:var(--muted);font-size:12px;">M5 / M6 Ultra</span></td>
           <td>Standard or Kimi</td>
-          <td><strong>Amazon Ergo 1.1T CVQ (1 Node)</strong><br><strong>DeepSeek-V4.1-Flash (1 Node / TP=1)</strong><br>Plus <strong>GLM-5.3-Flash</strong>, <strong>Ling 3.2 Air</strong>, <strong>Inkling-2-Mini</strong> (original and CVQ), <strong>LFM3 1.7B</strong></td>
-          <td>Runs Amazon Ergo 1.1T in CVQ (454 GiB in memory) or full 1M-ctx DeepSeek-V4.1-Flash (16 slots) on a single Mac (~448 GB+ required).</td>
+          <td><strong>Amazon Ergo 1.1T CVQ-v2.3 / CVQ-v1 (1 Node)</strong><br><strong>DeepSeek-V4.1-Flash (1 Node / TP=1 · MXFP4 or CVQ-v2)</strong><br><strong>Inkling-2-Small</strong> (594B-A17B)<br>Plus all 256 GB models</td>
+          <td>Runs Amazon Ergo 1.1T on one Mac (<strong>CVQ-v2.3: 417.8 GiB, 0.01743 65K KL beating Ergo-SiOQ by 15.5%</strong>; shipped CVQ-v1: 454 GiB) or full 1M-ctx native MXFP4 DeepSeek-V4.1-Flash (~448 GB+ required).</td>
         </tr>
         <tr>
           <td><strong>2× 256 GB Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
           <td>Standard or Kimi</td>
-          <td><strong>DeepSeek-V4.1-Flash (2 Nodes / TP=2)</strong><br>Plus all single-node models</td>
-          <td><strong>224 GB+ per node.</strong> Auto-loads 100% RAM-resident Q4 split-RAM Engram (~51.6 GiB/node, zero SSD I/O during inference) and fits ~384K ctx (~46 GiB free RAM); weights live only on Mac 1 (0 B worker SSD) and stream over TB5 RDMA.</td>
+          <td><strong>Amazon Ergo 1.1T CVQ-v2.3 (2 Nodes / TP=2 · Lossless W8 + DSpark)</strong><br><strong>DeepSeek-V4.1-Flash (2 Nodes / TP=2 · Native MXFP4)</strong><br>Plus all single-node models</td>
+          <td><strong>224 GB+ per node.</strong> <strong>Ergo 1.1T CVQ-v2.3</strong> auto-fits at <strong>217.3 / 211.3 GiB</strong> per node with 100% lossless W8 dense weights and full DSpark ON (<code>cpuStageEmb=1</code>). Native MXFP4 DeepSeek TP=2 streams weights over TB5 RDMA with 0 B worker SSD.</td>
         </tr>
         <tr>
           <td><strong>4× 128 GB+ Macs</strong><br><span style="color:var(--muted);font-size:12px;">TB5 RDMA Cluster</span></td>
@@ -431,8 +431,10 @@
       </thead>
       <tbody>
         <tr><td><strong>Kimi-K3.1-Pro</strong> (MXFP4 + Vision)</td><td>Kimi</td><td>4</td><td>448 GB (4× 512 GB)</td><td>256K</td><td>27.2+</td></tr>
-        <tr><td><strong>Amazon Ergo 1.1T CVQ</strong> (3.25-bit direct BF16-CVQ)</td><td>Standard &amp; Kimi</td><td>1 / 2</td><td>448 GB (1 node) · 224 GB (2 nodes, lossless W8 dense)</td><td>256K / 512K (192K on 2×256 GB)</td><td>27.2+</td></tr>
-        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (FP8 + FP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (~384K Q4-Engram auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
+        <tr><td><strong>Amazon Ergo 1.1T CVQ-v2.3</strong> (3.12 bpw Slab-128 + W8 dense · 417.8 GiB · 0.01743 KL)</td><td>Standard &amp; Kimi</td><td>1 / 2</td><td>448 GB (1 node) · 224 GB (2 nodes: 217.3 / 211.3 GiB, lossless W8 + DSpark)</td><td>256K / 512K (65K+ lossless DSpark on 2×256 GB)</td><td>27.2+</td></tr>
+        <tr><td><strong>Amazon Ergo 1.1T CVQ-v1</strong> (3.25-bit direct BF16-CVQ · beta 25 HF)</td><td>Standard &amp; Kimi</td><td>1 / 2</td><td>448 GB (1 node) · 224 GB (2 nodes, lossless W8 dense)</td><td>256K / 512K (192K on 2×256 GB)</td><td>27.2+</td></tr>
+        <tr><td><strong>DeepSeek-V4.1-Flash CVQ-v2</strong> (2.58 bpw Trellis · 180.1 GiB weights + Lazy Vision)</td><td>Standard &amp; Kimi</td><td>1</td><td><strong>256 GB stock</strong> (191.7 GiB @ 256K · 207.3 GiB @ 1M, 0 <code>sysctl</code>)</td><td>256K / <strong>1M</strong> (<code>SwaWinPool</code> + NVMe prefix cache)</td><td>27.2+</td></tr>
+        <tr><td><strong>DeepSeek-V4.1-Flash</strong> (Native FP8 + MXFP4 MoE)</td><td>Standard &amp; Kimi</td><td>1 / 2 / 4</td><td>448 GB (TP1) · 224 GB (TP2) · 128 GB (TP4)</td><td>1M (~384K Q4-Engram auto-fit on 2&times; 256 GB)</td><td>27.2+</td></tr>
         <tr><td><strong>Inkling-2-Small</strong> (594B-A17B, W8 + BF16)</td><td>Standard &amp; Kimi</td><td>1</td><td>448 GB</td><td>256K / 512K (FlashDecoding-NAX INT8-KV)</td><td>27.2+</td></tr>
         <tr><td><strong>ERNIE-5.5-Flash-Preview</strong> (Native FP8 + MXFP4)</td><td>Standard &amp; Kimi</td><td>1</td><td>192 GB (~171 GiB)</td><td>256K (512K KV pool, 8 slots)</td><td>27.2+</td></tr>
         <tr><td><strong>Qwen4-35B-A3B</strong> (W8 + BF16 + UMA PLE + DFlash2)</td><td>Standard &amp; Kimi</td><td>1</td><td>96 GB (256K) · 128 GB (1M)</td><td>256K / 1M (8 slots, 4-slice INT8 KV)</td><td>27.2+</td></tr>
