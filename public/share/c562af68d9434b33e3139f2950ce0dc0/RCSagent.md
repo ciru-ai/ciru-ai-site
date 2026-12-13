@@ -170,6 +170,8 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 
 **In the app (no commands):** open Ciru RCS on every Mac. On the Mac you want as the **main Mac**, open the **Cluster** view and choose **Add a Mac or a screen**; it shows a 6-digit code. On each other Mac choose **Join a cluster** and enter that code. From then on any of them (or a screen-only machine that joined) can pick a model and the Macs it runs on, download weights to a chosen Mac, split or move them between Macs, and stop a model. The Cluster view warns when a Mac has RDMA switched off or is set to sleep, and says how to fix it. A model that runs on another Mac is reached at that Mac's address with the cluster's key, both shown on the **API** view. A Mac paired by an earlier build keeps working and shows **Take back control**.
 
+**If a model's engine stops by itself** (for example killed under memory pressure), the app starts the same model again automatically, on the same Macs and with the same endpoint settings, at most 3 times in 30 minutes; after that it shows the error. Since `0.2.0-beta.31` the model server also exits with code `3` when its native worker dies, so a headless launch under a service manager is restarted instead of answering errors.
+
 **From your own agent:** the app ships an agent skill and an MCP server that can do everything the window can (models, downloads, cluster, harnesses). See `agent/README.md` inside the app (`Ciru RCS.app/Contents/Resources/agent/`). The switch **Your agents can run this app** on the API view turns this off.
 
 ---
