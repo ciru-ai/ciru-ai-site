@@ -79,7 +79,7 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 | `--model-alias <NAME>` | No | `main` | Custom OpenAI served model ID alias (defaults to `main`) |
 | `--kv-pages <N>` | No | preset | Override paged KV cache pool size (64 tokens/page; e.g. `4096` = 256K pool) |
 | `--max-slots <N>` | No | preset | Override maximum concurrent sequence slots |
-| `--lossless-prefill` | No | off | Force FP16-NAX prefill (`RCS_PREFILL_INT8=0`) on DeepSeek-V4.1-Flash |
+| `--lossless-prefill` | No | off | Force pure FP16-NAX prefill (`RCS_PREFILL_INT8=0`) on DeepSeek-V4.1-Flash (add `RCS_IDX_INT8=0` to also disable INT8 in the Lightning Indexer for zero INT8 anywhere) |
 | `--max-request-body-mb <MB>` | No | `64` / `256` | Override HTTP request body ceiling in MiB (default 64 MiB text / 256 MiB multimodal; HTTP 413 if exceeded) |
 | `--model-spec <PATH>` | No | `""` | Path to a custom local model spec JSON (used automatically by `+ Add local model / CVQ folder…` so custom folders launch cleanly from read-only signed app bundles) |
 | `--cvq-dir <PATH>` | No | `""` | Path to packed Inkling-2 CVQ directory (`codebook256.u8` + `L{i}_{w13,w2}.{vq4,g4}`) |
@@ -209,11 +209,33 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-node Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (broadcast to all ranks). `auto` uses `fp8` on ≥360 GB (`TP=2`) / ≥220 GB (`TP=4`), `q4` (RAM-resident, 0 disk I/O) on ≥290 GB (`TP=2`) / ≥144 GB (`TP=4`, e.g. 4× 192 GB+), and `mmap` below that (including desktop 2× 256 GB and 4× 128 GB Macs to prevent jetsam). |
+| `RCS_PREFILL_INT8` | `2` | DeepSeek-V4.1-Flash prefill precision at `M >= 256` (`2` = block-128 FP32-accumulated INT8 MoE + FP8 projections, `1` = MoE-only INT8, `0` = pure FP16-NAX lossless prefill). Decode, speculative verify, and MLA KV cache are already 100% FP16/BF16-NAX by default. |
+| `RCS_IDX_INT8` | `1` | DeepSeek-V4.1-Flash Lightning Indexer prefill precision at `M >= 17` (`1` = INT8-NAX indexer, `0` = pure FP16 indexer). Combine `RCS_PREFILL_INT8=0 RCS_IDX_INT8=0` for zero INT8 anywhere in the forward pass. |
 | `RCS_PREFIX_CACHE_DIR` | `~/.cache/ciru-rcs/prefix-cache` | Persistent NVMe prefix KV cache directory for single-host DeepSeek-V4.1, Qwen4, and ERNIE-5.5 (`off`/`0`/`none` disables disk persistence). |
 | `RCS_PREFIX_CACHE_MAX_GB` | `32` | Maximum NVMe disk budget (GiB) for `DiskPrefixStore` (`0` disables disk persistence). |
 | `RCS_GLM53_NO_AUTOFIT` | `0` | Set to `1` to bypass automatic wired-memory fitting on GLM-5.3-Flash (useful only if you manually raised `iogpu.wired_limit_mb`). |
 | `RCS_SSE_HEADER_DEADLINE_S` | `10.0` | Seconds to wait before emitting SSE response headers and `: keepalive` heartbeats during long prefills so upstream proxies (e.g. Cloudflare) never time out waiting for the first token (`0` restores first-token start). |
 | `CIRU_MAX_REQUEST_BODY_BYTES` | `67108864` / `268435456` | Override HTTP request body ceiling in bytes (`64 MiB` text / `256 MiB` multimodal default, supporting 1M-token prompts; returns HTTP `413` if exceeded). |
+
+### Full-Precision / Non-INT8 Mode (DeepSeek-V4.1-Flash-1214)
+
+On native **DeepSeek-V4.1-Flash-1214** (`deepseek-v4.1-flash-1214`), all decode, speculative verify, and MLA KV cache operations already run in pure FP16/BF16-NAX with the official weights (`FP8` dense + `MXFP4` experts + `BF16` LM head). INT8 is only used during prefill (`RCS_PREFILL_INT8=2` at `M >= 256` and `RCS_IDX_INT8=1` at `M >= 17`).
+
+To disable INT8 prefill completely (100% FP16-NAX end-to-end):
+
+- **Headless CLI:** pass `--lossless-prefill` (sets `RCS_PREFILL_INT8=0`) and optionally `RCS_IDX_INT8=0`:
+  ```bash
+  RCS_IDX_INT8=0 "/Applications/Ciru RCS.app/Contents/Resources/runtime/launch" \
+    --model-dir "$HOME/Library/Application Support/Ciru RCS/models/deepseek-v4.1-flash-1214" \
+    --recipe deepseek-v4.1-flash-1214 \
+    --preset balanced \
+    --lossless-prefill
+  ```
+- **Mac GUI app:** quit Ciru RCS completely and launch it from Terminal with both variables set (the app inherits its launch environment into the engine):
+  ```bash
+  RCS_PREFILL_INT8=0 RCS_IDX_INT8=0 open -a "Ciru RCS"
+  ```
+  *(For multi-node `TP=2/4`, `RCS_PREFILL_INT8` and `RCS_IDX_INT8` are not auto-forwarded across cluster nodes yet — set them on every participating Mac.)*
 
 ---
 
