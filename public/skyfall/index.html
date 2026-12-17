@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Satoshi Settlers · Skyfall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%2310151d'/%3E%3Cpath fill='%23ebc07b' d='M20 2 30 18 20 38 10 18ZM20 9 14 18 20 29Z' fill-rule='evenodd'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex, noarchive">
+<meta property="og:title" content="Satoshi Settlers · Skyfall">
+<meta property="og:description" content="Watch the film and fly over the castle, valley and falling water.">
+<meta property="og:image" content="https://ciru.ai/skyfall/preview.jpg">
+<link rel="canonical" href="https://ciru.ai/skyfall/">
+<link rel="stylesheet" href="/skyfall/style.css">
+</head>
+<body data-mode="home">
+<div id="stage">
+ <canvas id="world" tabindex="0" aria-label="Interactive 3D landscape. Drag to look around, scroll to fly, or choose a viewpoint."></canvas>
+ <canvas id="caption" aria-hidden="true"></canvas>
+</div>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+ <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M16.7 5.8 14 14 7.3 18.2 10 10Z"/><path d="m16.7 5.8-2.7 8.2-4-4Z" fill="currentColor"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.4 2.6q-1.4.7-1.4 2.4M12 17v.25" stroke-width="1.8"/></symbol>
+ <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM15.5 8.3a5.1 5.1 0 0 1 0 7.4M18 5.5a9 9 0 0 1 0 13"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5M21 10l-5 5"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+ <symbol id="castle" viewBox="0 0 24 24"><path d="M4 20V10L2 8V4h3v2h3V4h2v6h4V4h2v2h3V4h3v4l-2 2v10H4ZM10 20v-4a2 2 0 0 1 4 0v4"/></symbol>
+</svg>
+<div id="loading" role="status"><div class="gem"></div><span>Building the valley</span></div>
+<main id="controls">
+ <header>
+  <h1>Satoshi Settlers</h1>
+  <div class="rule" aria-hidden="true"><i></i></div>
+  <div class="actions">
+   <button id="watch"><svg><use href="#play"/></svg><span>Watch film</span></button>
+   <button id="explore"><svg><use href="#compass"/></svg>Explore</button>
+  </div>
+ </header>
+ <footer>
+  <div id="flight">
+   <button id="places" aria-expanded="false" aria-controls="destinations"><svg><use href="#compass"/></svg>Viewpoints<span class="chevron"></span></button>
+   <button id="home" title="Return to the title (Esc)" aria-label="Return to title"><svg><use href="#castle"/></svg></button>
+  </div>
+  <div id="transport">
+   <button id="playpause" aria-label="Pause film" title="Pause film (Space)"><svg><use href="#pause"/></svg></button>
+   <input type="range" aria-label="Film time in seconds" id="seek" min="0" max="15" value="0" step="0.01">
+   <time id="elapsed">0:00</time>
+   <button id="takeover"><svg><use href="#compass"/></svg>Explore</button>
+  </div>
+  <div id="tools">
+   <button id="sound" title="Mute film (M)" aria-label="Mute film"><svg><use href="#volume"/></svg></button>
+   <button id="picture" aria-label="Save photo" title="Save photo (P)"><svg><use href="#camera"/></svg></button>
+   <button id="guide" title="Controls (?)" aria-label="Controls"><svg><use href="#help"/></svg></button>
+   <button id="full" title="Full screen (F)" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+  </div>
+ </footer>
+ <nav id="destinations" class="panel" aria-label="Viewpoints" hidden></nav>
+ <div id="hint" role="status"></div>
+</main>
+<div id="stick" hidden><i></i></div>
+<dialog id="manual" class="panel" aria-labelledby="manual-title">
+ <button id="dismiss" aria-label="Close controls"><svg><use href="#close"/></svg></button>
+ <h2 id="manual-title">Flight controls</h2>
+ <dl id="keys">
+  <dt>Look around</dt><dd>Drag or arrow keys</dd>
+  <dt>Fly</dt><dd>W A S D</dd>
+  <dt>Move forward or back</dt><dd>Scroll</dd>
+  <dt>Rise or descend</dt><dd>E / Q</dd>
+  <dt>Fly faster</dt><dd>Hold Shift</dd>
+  <dt>Jump to a view</dt><dd>1 – 8</dd>
+  <dt>Show or hide controls</dt><dd>H</dd>
+  <dt>Save a photo</dt><dd>P</dd>
+  <dt>Play or pause film</dt><dd>Space</dd>
+  <dt>Back to title</dt><dd>Esc</dd>
+ </dl>
+ <div id="touchGuide">Drag on the left to fly. Drag on the right to look around. Point up or down as you fly to change altitude. Tap the compass to jump to another view.</div>
+ <button id="fly"><svg><use href="#compass"/></svg>Explore</button>
+</dialog>
+<audio id="score" src="/skyfall/assets/overture.m4a" preload="auto"></audio>
+<script src="/skyfall/skyfall.js"></script>
+<a id="fallback" href="/skyfall/film.mp4">Watch the video instead</a>
+<style>
+#fallback{position:fixed;left:50%;bottom:10vh;transform:translateX(-50%);z-index:5;color:#f4d79d;white-space:nowrap}
+body.ready #fallback{display:none}
+</style>
+</body></html>
