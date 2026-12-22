@@ -6,7 +6,21 @@ This guide gives coding agents, benchmarks, and automation scripts everything ne
 
 ---
 
-### Changes in 0.2.0-beta.38
+### Changes in 0.2.0-beta.39
+
+This is the first edition signed with a Developer ID and notarized by Apple. Automatic updates are signed from here on, and the app checks the signature before it installs one.
+
+- **New Models view:** pick a model tile, choose the Macs under **Run on** (**On this Mac** when there is no cluster), pick a preset, optionally move **Context** to a shorter size, and press the one button (**Download & load** or **Load**). **Files** (**Files on your Macs** in a cluster) shows attached local folders and the copy each Mac holds.
+- **Context per load:** a load can ask for a shorter context than its preset's. A shorter context takes less memory, because the KV pool shrinks in the same proportion. For a longer context, choose a longer preset. Agents pass `context` (section 4), headless launches pass `--max-ctx` (section 2).
+- **1M presets:** Amazon Ergo has `long-context-1m`. In the Kimi edition, Kimi-K3.1-Pro has `long-context-1m` too.
+- **Five new models** in both editions: **Mistral 5** (Nano, Flash and Flash CVQ), **Muse Glimmer 1.5 30B** (with its official DFlash2 companion drafter), and **Nemotron Cascade 3 30B**. Choose Download & load in Models, or attach a complete local folder.
+- **Mistral 5:** Attach a folder with `params.json`, `tekken.json`, `consolidated.safetensors.index.json` and all indexed shards. The CVQ edition is self-contained. Leave sampling and output options unset to inherit temperature 1.0, top-p 1.0 and min-p 0.005. Balanced uses high reasoning (131,072 max output), Fast chat uses low reasoning (131,072), and Reasoning uses maximum effort (262,144). Nano and Flash presets turn the factory BF16 weights into 8-bit when the model loads, with nothing more to download, and keep the MXFP4 experts as they are; `pure-quality` runs Balanced on the exact factory weights. Empty assistant turns in multi-turn history are handled cleanly. See [the measurements](https://rcs.ciru.ai/mistral-5) for workload details.
+- **Muse Glimmer 1.5 30B (`muse-glimmer-1-5-30b`):** Text-only inference (`--no-vision`, rejecting image/video requests with HTTP 400) with official DFlash2 companion drafter (`meta-models/Muse-Glimmer-1.5-30B-assistant`, auto-installed and auto-paired for local folders), ATEM reasoning (`low`, `medium`, `high`, `xhigh`, default `xhigh`; `enable_thinking=false` maps to `low`), tool calls, temperature 1.0, top-p 0.95, top-k 64, and 65,536 default output tokens across 256K (`balanced`) and 1M (`long-context`) presets, which run the factory BF16 weights as 8-bit, made when the model loads; `pure-quality` runs `balanced` on the exact BF16 weights.
+- **Nemotron Cascade 3 30B (`nemotron-cascade-3-30b-a3b`):** Hybrid Mamba2 + MoE with 256K (`balanced`) and 1M (`long-context`) presets that run the factory BF16 weights as 8-bit + BF16, made when the model loads (`pure-quality` runs `balanced` on the exact BF16 weights), hybrid ContextCopy, thinking enabled by default, XML tool calls, temperature 1.0, top-p 0.95, top-k disabled (accepts `top_k: -1`), and 65,536 default output tokens.
+- **Qwen4 loop adapter:** Qwen4-35B-A3B M5 Ultra W8 and Qwen4-35B-A3B CVQ download a 24.5 MB loop adapter with the model, or before the next load when the model is already on the Mac. The app fetches it from its publisher's repository, `sliderforthewin/Looped-Qwen4-35B-A3B` (folder `mlx/default_t3` at a pinned revision, MIT license), checks each file's SHA-256, and keeps it in `Qwen4-35B-A3B-LoopAdapter-mlx-t3-1574631b` beside the models. The app does not include the adapter; it stays under its publisher's license. With it, `reasoning_effort: "xhigh"` runs Qwen4's deeper looped reasoning, and every other effort runs as before. Macs with less than 256 GB neither download nor use it. Before a load it gets one try, and a stalled connection is given up after about ten seconds. If the download fails, the model still loads without it, a note says so, and XHigh then runs without the deeper looped reasoning (one pass, as on a Mac without the adapter).
+- Universal `extra_body` unpacking promotes standard serving options (`enable_thinking`, `reasoning_effort`, `chat_template_kwargs`, sampling knobs) across all OpenAI-compatible clients. We tested the new models on a 512 GB M5 Ultra; smaller memory configurations are targets.
+
+### Earlier fixes in 0.2.0-beta.38
 
 - RCS retries interrupted downloads and resumes partial files on servers that support ranges. Cancelling a download also stops pending retries.
 - Local Ergo folders inherit the catalog sampling defaults. RCS keeps the previous engine log for troubleshooting.
@@ -25,17 +39,21 @@ Whenever a model is running in Ciru RCS (via the GUI or headless CLI), it expose
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` (or `/healthz`) | Lightweight liveness check |
-| `GET` | `/status` (or `/v1/status`, `/rcs/status`) | Live engine telemetry: active `max_ctx`, `max_slots`, `kv_pages_total`, `rss_gib`, `active_requests`, `rdma_rails`, `rdma_topo`, `rdma_mtu`, `engram_mode` |
+| `GET` | `/status` (or `/v1/status`, `/rcs/status`) | Live engine telemetry. The app always fills in `model_id`, `preset`, the active `max_ctx`, `max_slots`, `world_size`, `active_requests`, `active_slots`, `waiting`, `supports_multimodal`, `dspark_active` and `draining`; the engine adds its own figures, such as `rss_gib` and `kv_pages_total`, and on several Macs `rdma_rails`, `rdma_topo`, `rdma_mtu` and `engram_mode` |
 | `GET` | `/v1/models` | OpenAI model list (`"id": "main"` + active context metadata) |
 | `POST` | `/v1/chat/completions` | Chat completions (streaming SSE and non-streaming, tool calls, reasoning, vision `image_url`) |
 | `POST` | `/v1/messages` | Anthropic Messages API (streaming SSE and non-streaming, `tool_use`, `thinking` blocks) |
 | `POST` | `/v1/completions` | Raw text completions |
-| `GET` | `/metrics` | Speed in Prometheus text format, for every client together (Pi, harnesses, several agents at once): generation tok/s over the last second, requests in flight, PP and TG over the requests that finished in the last minute, the last finished request's PP / TG / time to first token, and counters for Prometheus `rate()`. Nothing is added per token. No API key needed on this Mac; from another device it takes the same key as `/v1/*` |
+| `GET` | `/metrics` | Speed in Prometheus text format, for every client together (Pi, harnesses, several agents at once): generation tok/s over the last second, requests in flight, PP and TG over the requests that finished in the last minute, the last finished request's PP / TG / time to first token, and counters for Prometheus `rate()`. Nothing is added per token. No API key needed from a program on this Mac; a web page in a browser, and any other device, needs the same key as `/v1/*` |
+
+With an API key set, `/metrics` stays keyless only for a request from this Mac that has no `Origin` header and whose `Host` is `localhost` or `127.0.0.1` (what `curl http://127.0.0.1:18753/metrics` and the app send). Any other request without the key gets `401` "Invalid or missing API key. Pass Authorization: Bearer <key> or X-API-Key.". A key may hold characters beyond plain ASCII when the client sends it as UTF-8; a wrong key always gets `401`.
+
+The server answers `431 Request Header Fields Too Large` (`{"error": {"message": "The request headers are too large. Send fewer or shorter headers.", "type": "invalid_request_error"}}`, in the Anthropic shape on `/v1/messages`) when a request has more than 100 header lines, more than 64 KiB of header lines in total, or a request line longer than 8 KiB. The request line and headers must arrive within 30 seconds in total, otherwise the connection is closed without an answer.
 
 ### Minimal Verification Commands
 
 ```bash
-# 1. Check health and active configuration (context, slots, RDMA rails, memory mode)
+# 1. Check health and active configuration (context, slots, memory; RDMA rails on several Macs)
 curl -s http://127.0.0.1:18753/status | python3 -m json.tool
 
 # 2. See generation (TG) and prompt (PP) speed; run it during a request to see it live
@@ -89,23 +107,27 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 | `--recipe <ID>` | Yes | — | Model recipe identifier (see table below) |
 | `--preset <NAME>` | Yes | — | Preset name for that recipe (e.g. `balanced`, `long-context`, `reasoning`, `swarm`, `speed`) |
 | `--host <ADDR>` | No | `127.0.0.1` | Bind address for the OpenAI HTTP server (use `0.0.0.0` or a LAN/Tailscale IP only on trusted networks) |
-| `--port <PORT>` | No | `18753` | HTTP server port (`18753`) |
+| `--port <PORT>` | No | `18753` | HTTP server port; only `18753` is accepted |
 | `--workspace <PATH>` | No | auto | Working directory for runtime scratch/logs |
-| `--dist-rank <R>` | No | `0` | Distributed tensor-parallel rank (`0` = Coordinator, `1..W-1` = Workers) |
-| `--dist-world <W>` | No | `1` | Total number of nodes (`1`, `2`, or `4`, depending on model) |
-| `--dist-master <HOST:PORT>` | Multi-node | `""` | Bootstrap TCP address of Rank 0 (e.g. `10.10.10.1:29500`) |
+| `--dist-rank <R>` | No | `0` | This Mac's place in a multi-Mac run (`0` = Coordinator, `1..W-1` = Workers) |
+| `--dist-world <W>` | No | `1` | Total number of Macs (`1`, `2`, or `4`, depending on model) |
+| `--dist-master <HOST:PORT>` | Multi-node | `""` | Bootstrap TCP address of Rank 0 (e.g. `10.0.0.1:29500`) |
 | `--dist-topo <PATH>` | No | `""` | Optional custom RDMA topology JSON path (normally auto-discovered) |
 | `--dspark-dir <PATH>` | No | `""` | Optional path to local DSpark drafter weights (for Kimi Edition) |
 | `--shard-host-map <JSON>` | No | `""` | Optional JSON map for split-shard remote loading |
 | `--model-alias <NAME>` | No | `main` | Custom OpenAI served model ID alias (defaults to `main`) |
+| `--max-ctx <N>` | No | preset | Run with a shorter context than the preset's, in tokens: a multiple of `1024`, at least `32768` (or the preset's own size if that is smaller), and never above the preset's own. The app checks this; the headless launcher checks only that N is positive, so keep to the rule yourself. For a longer context choose a longer preset. Pass `--kv-pages` scaled by the same proportion (preset pages × N ÷ preset context, rounded up), as the app does; without it the KV pool keeps the preset's size |
 | `--kv-pages <N>` | No | preset | Override paged KV cache pool size (64 tokens/page; e.g. `4096` = 256K pool) |
 | `--max-slots <N>` | No | preset | Override maximum concurrent sequence slots |
-| `--lossless-prefill` | No | off | Force pure FP16-NAX prefill (`RCS_PREFILL_INT8=0`) on DeepSeek-V4.1-Flash (add `RCS_IDX_INT8=0` to also disable INT8 in the Lightning Indexer for zero INT8 anywhere) |
-| `--vision` / `--no-vision` | No | auto (on for `TP=1`) | Explicitly turn multimodal vision on or off on vision-capable models such as DeepSeek-V4.1-Flash (overrides `RCS_VISION`; single-Mac `TP=1` only) |
+| `--lossless-prefill` | No | off | Run DeepSeek-V4.1-Flash prefill at full FP16/BF16 precision instead of INT8 (sets `RCS_PREFILL_INT8=0`; add `RCS_IDX_INT8=0` to turn off INT8 everywhere) |
+| `--vision` / `--no-vision` | No | auto (on for one Mac) | Explicitly turn multimodal vision on or off on vision-capable models such as DeepSeek-V4.1-Flash (overrides `RCS_VISION`; single-Mac runs only) |
 | `--max-request-body-mb <MB>` | No | `64` / `256` | Override HTTP request body ceiling in MiB (default 64 MiB text / 256 MiB multimodal; HTTP 413 if exceeded) |
-| `--model-spec <PATH>` | No | `""` | Path to a custom local model spec JSON (used automatically by `+ Add local model / CVQ folder…` so custom folders launch cleanly from read-only signed app bundles) |
+| `--model-spec <PATH>` | No | `""` | Path to a custom local model spec JSON (used automatically by **Add local…** so custom folders launch cleanly from read-only signed app bundles) |
 | `--cvq-dir <PATH>` | No | `""` | Path to packed Inkling-2 CVQ directory (`codebook256.u8` + `L{i}_{w13,w2}.{vq4,g4}`) |
 | `--cvq-mode <MODE>` | No | preset | Packed CVQ tier for Inkling-2-Mini (`cvq3` or `cvq4`) |
+| `--loop-adapter-dir <PATH>` | No | `""` | Qwen4 loop adapter folder holding `loop_adapter_mlx.safetensors` and its `.json` (the app passes the one it downloaded and checked; `0` runs without one; empty looks beside the model folder). Used on Macs with 256 GB or more |
+
+Example: Qwen4-35B-A3B M5 Ultra W8 `balanced` (256K, 8,192 pages) at 128K is `--max-ctx 131072 --kv-pages 4096`.
 
 > **Tip:** Only one server can listen on port `18753` at a time. Stop the engine in the Ciru RCS GUI before launching headlessly.
 
@@ -116,39 +138,73 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 Default download directory on macOS:
 `~/Library/Application Support/Ciru RCS/models/<model-id>`
 
-| Model | `--recipe` ID | Presets (`--preset`) | Nodes (`--dist-world`) | Min RAM / Node | Edition |
+| Model | `--recipe` ID | Presets (`--preset`: context, slots) | Macs (`--dist-world`) | Memory per Mac (minimum) | Edition |
 | --- | --- | --- | --- | --- | --- |
-| **DeepSeek-V4.1-Flash-1214** | `deepseek-v4.1-flash-1214` | `balanced` (1M), `reasoning` (1M), `swarm` (1M) | `1`, `2`, `4` | 448 GB (`1`), 224 GB (`2`), 128 GB (`4`) | Standard & Kimi |
-| **DeepSeek-V4.1-Flash** | `deepseek-v4.1-flash-1017` | `balanced` (1M), `reasoning` (1M), `swarm` (1M) | `1`, `2`, `4` | 448 GB (`1`), 224 GB (`2`), 128 GB (`4`) | Standard & Kimi |
-| **DeepSeek-V4.1-Flash-1214 CVQ** | `deepseek-v4.1-flash-cvq` | `balanced` (256K), `long-context` (512K), `reasoning` (256K), `ultra-context` (1M) | `1`, `2` | 224 GB (`1`), 128 GB (`2`) | Standard & Kimi |
-| **GLM-5.3-Flash CVQ** | `glm-5.3-flash-cvq` | `balanced` (256K), `long-context` (528K), `fast-chat` (256K) | `1` | 256 GB | Standard & Kimi |
-| **Inkling-2-Mini** | `inkling-2-mini` | `balanced` (256K), `long-context` (1M) | `1` | 32 GB (256K), 48 GB (1M) | Standard & Kimi |
-| **Ling 3.2 Air** | `ling32-air-fp8` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 256 GB | Standard & Kimi |
-| **Liquid LFM3 1.7B** | `lfm3-1.7b-q4` | `speed` (64K), `context` (256K), `swarm` (64K) | `1` | 8 GB / 16 GB | Standard & Kimi |
-| **Amazon Ergo 1.1T-A55B CVQ** | `ergo-cvq` | `balanced` (256K), `long-context` (512K). Custom local folders also default to thinking on, temperature 1.0 and top_p 0.99 unless overridden. | `1`, `2` | 448 GB (`1`), 224 GB (`2`) | Standard & Kimi |
-| **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` (256K), `cvq3-1m` (1M), `cvq4-balanced` (256K), `cvq4-1m` (1M) | `1` | 32–36 GB (256K), 48 GB (1M) | Standard & Kimi |
-| **Qwen4-35B-A3B M5 Ultra W8** | `qwen4-35b-a3b-m5-ultra-w8` | `balanced` (256K), `long-context` (1M) | `1` | 96 GB (256K), 128 GB (1M) | Standard & Kimi |
-| **Qwen4-35B-A3B CVQ** | `qwen4-35b-a3b-cvq` | `balanced` (256K), `long-context` (1M) | `1` | 64 GB (256K), 96 GB (1M) | Standard & Kimi |
-| **Qwen4-35B-A3B** | `qwen4-35b-a3b` | `balanced` (256K), `long-context` (1M) | `1` | 96 GB (256K), 128 GB (1M) | Standard & Kimi |
-| **ERNIE-5.5-Flash-Preview** | `ernie-5.5-flash-preview` | `balanced` (256K), `long-context` (512K KV) | `1` | 192 GB (256K) | Standard & Kimi |
-| **Inkling-2-Small** | `inkling-2-small` | `balanced` (256K), `long-context` (512K) | `1` | 448 GB (256K / 512K) | Standard & Kimi |
-| **Inkling-2-Small CVQ** | `inkling-2-small-cvq` | `balanced` (256K), `long-context` (512K) | `1` | 224 GB (256K), 256 GB (512K) | Standard & Kimi |
-| **Kimi-K3.1-Pro** | `kimi-k3.1-pro-mxfp4` | `balanced` (256K), `long-context` (512K) | `4` | 448 GB (4× 512 GB) | Kimi only |
+| **Liquid LFM3 1.7B** | `lfm3-1.7b-q4` | `speed` 64K, 1 slot; `context` 256K, 1 slot; `swarm` 64K, 2 slots | 1 | 8 GB (`speed`), 16 GB (`context`, `swarm`) | Both |
+| **Mistral 5 Nano** | `mistral-5-nano` | `balanced` 1M, 8 slots; `fast-chat` 1M, 8 slots; `reasoning` 1M, 8 slots; `pure-quality` 1M, 8 slots | 1 | 128 GB | Both |
+| **Mistral 5 Flash** | `mistral-5-flash` | `balanced` 1M, 8 slots; `fast-chat` 1M, 8 slots; `reasoning` 1M, 8 slots; `pure-quality` 1M, 8 slots | 1 | 512 GB | Both |
+| **Mistral 5 Flash CVQ** | `mistral-5-flash-cvq` | `balanced` 512K, 8 slots; `fast-chat` 512K, 8 slots; `reasoning` 512K, 8 slots | 1 | 256 GB | Both |
+| **Muse Glimmer 1.5 30B** | `muse-glimmer-1-5-30b` | `balanced` 256K, 8 slots; `long-context` 1M, 8 slots; `pure-quality` 256K, 8 slots | 1 | 96 GB (`balanced`, `pure-quality`), 192 GB (`long-context`) | Both |
+| **Nemotron Cascade 3 30B** | `nemotron-cascade-3-30b-a3b` | `balanced` 256K, 8 slots; `long-context` 1M, 8 slots; `pure-quality` 256K, 8 slots | 1 | 96 GB (`balanced`, `pure-quality`), 128 GB (`long-context`) | Both |
+| **Inkling-2-Mini** | `inkling-2-mini` | `balanced` 256K, 8 slots; `pure-quality` 256K, 8 slots; `long-context` 1M, 8 slots | 1 | 32 GB (`balanced`), 48 GB (`pure-quality`, `long-context`) | Both |
+| **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` 256K, 8 slots; `cvq3-1m` 1M, 8 slots; `cvq4-balanced` 256K, 8 slots; `cvq4-1m` 1M, 8 slots | 1 | 32 GB (`cvq3-balanced`), 48 GB (`cvq3-1m`, `cvq4-1m`), 36 GB (`cvq4-balanced`) | Both |
+| **GLM-5.3-Flash CVQ** | `glm-5.3-flash-cvq` | `balanced` 256K, 8 slots; `long-context` 528K, 8 slots; `fast-chat` 256K, 8 slots | 1 | 256 GB | Both |
+| **Ling 3.2 Air** | `ling32-air-fp8` | `speed` 256K, 8 slots; `context` 256K, 8 slots; `swarm` 256K, 8 slots | 1 | 256 GB | Both |
+| **DeepSeek-V4.1-Flash-1214** | `deepseek-v4.1-flash-1214` | `balanced` 1M, 32 slots; `reasoning` 1M, 32 slots; `swarm` 1M, 128 slots | 1, 2, 4 | 448 GB; 224 GB each on 2 Macs; 128 GB each on 4 Macs | Both |
+| **DeepSeek-V4.1-Flash** | `deepseek-v4.1-flash-1017` | `balanced` 1M, 32 slots; `reasoning` 1M, 32 slots; `swarm` 1M, 128 slots | 1, 2, 4 | 448 GB; 224 GB each on 2 Macs; 128 GB each on 4 Macs | Both |
+| **DeepSeek-V4.1-Flash-1214 CVQ** | `deepseek-v4.1-flash-cvq` | `balanced` 256K, 32 slots; `long-context` 512K, 32 slots; `reasoning` 256K, 32 slots; `ultra-context` 1M, 32 slots | 1, 2 | 224 GB (`balanced`, `reasoning`), 256 GB (`long-context`, `ultra-context`); 128 GB each on 2 Macs | Both |
+| **Amazon Ergo 1.1T-A55B CVQ** | `ergo-cvq` | `balanced` 256K, 8 slots; `long-context` 512K, 8 slots; `long-context-1m` 1M, 8 slots | 1, 2 | 448 GB; 224 GB each on 2 Macs | Both |
+| **Qwen4-35B-A3B M5 Ultra W8** | `qwen4-35b-a3b-m5-ultra-w8` | `balanced` 256K, 16 slots; `long-context` 1M, 16 slots | 1 | 96 GB (`balanced`), 128 GB (`long-context`) | Both |
+| **Qwen4-35B-A3B CVQ** | `qwen4-35b-a3b-cvq` | `balanced` 256K, 16 slots; `long-context` 1M, 16 slots | 1 | 64 GB (`balanced`), 96 GB (`long-context`) | Both |
+| **Qwen4-35B-A3B** | `qwen4-35b-a3b` | `balanced` 256K, 8 slots; `long-context` 1M, 8 slots | 1 | 96 GB (`balanced`), 128 GB (`long-context`) | Both |
+| **ERNIE-5.5-Flash-Preview** | `ernie-5.5-flash-preview` | `balanced` 256K, 8 slots; `long-context` 256K, 8 slots | 1 | 192 GB (`balanced`), 256 GB (`long-context`) | Both |
+| **Inkling-2-Small** | `inkling-2-small` | `balanced` 256K, 8 slots; `long-context` 512K, 8 slots | 1 | 448 GB | Both |
+| **Inkling-2-Small CVQ** | `inkling-2-small-cvq` | `balanced` 256K, 4 slots; `long-context` 512K, 2 slots | 1 | 224 GB (`balanced`), 256 GB (`long-context`) | Both |
+| **Kimi-K3.1-Pro** | `kimi-k3.1-pro-mxfp4` | `balanced` 256K, 16 slots; `long-context` 512K, 16 slots; `long-context-1m` 1M, 8 slots | 4 | 448 GB each on 4 Macs | Kimi edition only |
+
+The memory figures are the smallest Mac each preset is admitted on; the app measures what a model really takes on your Mac after its first run. Ling 3.2 Air keeps older preset names: `speed` is shown as **Balanced (256K)**, `context` as **Long Context (512K KV)** and `swarm` as **Heavy Swarm**. Its `context` preset and ERNIE's `long-context` read up to 256K per request with a larger KV pool shared by the slots.
+
+Speeds are not listed here: the Models view shows the measured speed where a model has been timed (it says so when it has not), and `GET /metrics` shows what your Mac does.
 
 Interrupted model downloads retry automatically and resume partial transfers when the server supports it. You can cancel during a retry delay. If storage runs out, free space before retrying.
 
-> **CVQ & new-model downloads:** **Download & load** on the **Qwen4-35B-A3B M5 Ultra W8** card (`qwen4-35b-a3b-m5-ultra-w8`) fetches the pre-packed true W8 Flagship checkpoint from `ciruai/M5-Ultra-W8-Qwen4-35B-A3B` (`54.35 GiB`, pair-interleaved MoE + 48K SLC shortlist + 8-shard Q8 UMA PLE + lazy BF16 ViT multimodal vision + upgraded `mtp-1207` MTP-3, BF16 parity `-0.20%` PPL / `100%` Top-10, cliff-free `16.0K–17.2K` 4K–8K prefill, `9.39K` tok/s 1M cold prefill in `106.5 s` / `61.4 GiB` RSS, `20.6 ms` 1M warm TTFT, warm-prefix MTP-3 intact, up to 384 concurrent slots with `224` streams passing `<2 s p95 / >15 tok/s` SLO at `3,953 tok/s` and `4,374 tok/s` peak at `c=328`, plus clean OpenAI + Anthropic `/v1/messages` XML tool-calling and `image_url` vision). **Download & load** on the **Qwen4-35B-A3B CVQ** card (`qwen4-35b-a3b-cvq`) fetches the compact 64 GiB-ready `CVQ-G4-H64` checkpoint from `ciruai/M5-Ultra-64-CVQ-Qwen4-35B-A3B` (`38.97 GiB`, `38.69 GiB` base RSS / `56.52 GiB` @ 1M native context, `200 tok/s` plain / up to `381 tok/s` DFlash2 `c=1` / `982 tok/s` `c=16` @ `263 ms` TTFT p95). **Download & load** on the **Inkling-2-Small CVQ** card (`inkling-2-small-cvq`) fetches the self-contained **CVQ-v2.3 Slab-128 H512** checkpoint from `ciruai/M5-Ultra-256-CVQ-Inkling-2-Small` (`thinkingmachines/Inkling-2-Small-MXFP8`, `207.46 GiB`, `2.80` actual / `3.25` traffic-weighted bpw + lossless W8 non-MoE + bundled DSpark depth-7, `0.02242` 65K KL / `95.94%` Top-1, fitting a single stock `256 GiB` M5 Ultra at `223.1 GiB` wired for 256K context alongside the retained `512 GiB` W8+BF16 `inkling-2-small` card). **Download & load** on the **Amazon Ergo 1.1T-A55B CVQ** card (`ergo-cvq`) fetches the **CVQ-v2.3 Slab-128 H1024** direct BF16-sourced weights from `ciruai/M5-Ultra-512-CVQ-Amazon-Ergo-1.1T` (`Amazon-FMR/Ergo-bf16`, 417.80 GiB, 3.120 expert bpw + lossless W8 dense, `0.01743` 65K KL beating Ergo-SiOQ by 15.5% and CVQ-v1 by 57%) and the drafter from `Amazon-FMR/Ergo-dspark` (6.5 GB, stored in `Models/Ergo-dspark`). **Download & load** on the **DeepSeek-V4.1-Flash-1214 CVQ** card (`deepseek-v4.1-flash-cvq`) fetches the **CVQ-v2.3 Slab-128 H1024** 2.58-bpw trellis + lossless W8 `lm_head` checkpoint from `ciruai/M5-Ultra-256-CVQ-DeepSeek-V4.1-Flash` (`369.35 GiB` on disk / `172.2 GiB` wired weights + `0 GiB` wired disk-mmap Engram on SSD, fitting a single stock `256 GiB` Mac at `183.5 GiB` pinned / `196.6 GiB` RSS for 256K, `198.2 GiB` RSS for 512K, or up to `1M` via `SwaWinPool`, and scaling to `2× 256 GiB TP=2` TB5 RDMA at `~95 GiB/Mac` with zero weight repacking, alongside the new first-class native 512 GB `deepseek-v4.1-flash-1214` card (`deepseek-ai/DeepSeek-V4.1-Flash-1214`, reading 1214's native `encoding/encoding.py` & literal control-token spans directly from the model folder) and the retained `deepseek-v4.1-flash-1017` card). **Download & load** on the **GLM-5.3-Flash CVQ** card (`glm-5.3-flash-cvq`, replacing legacy `oQ4e-mtp` in the catalog) fetches the direct BF16-sourced 3.88-bpw mixed CVQ weights + 100% G4 MTP-0 drafter from `ciruai/M5-Ultra-256-CVQ-GLM-5.3-Flash` (`zai-org/GLM-5.3-Flash-BF16`, 150.43 GiB, stock 256 GiB Mac ready at 528K context with `autoFit=0`). **Qwen4-35B-A3B** fetches `Qwen/Qwen4-35B-A3B` (113.7 GB) together with the `RadixArk/Qwen4-35B-A3B-Dflash2` drafter (0.79 GB), **ERNIE-5.5-Flash-Preview** fetches `baidu/ERNIE-5.5-Flash-Preview` (165.9 GB native FP8+MXFP4), and **Inkling-2-Small** fetches `thinkingmachines/Inkling-2-Small` (393.5 GB). On the **Inkling-2-Mini CVQ** card it fetches the CVQ pack from `ciruai/M5-Ultra-256-CVQ-Inkling-2-Mini` (22.3 GB, stored in `Models/M5-Ultra-256-CVQ-Inkling-2-Mini`) and, when it is not on the Mac yet, the original `thinkingmachines/Inkling-2-Mini` checkpoint (20.2 GB), which the **Inkling-2-Mini** card shares. Every file is pinned to a commit and verified by size and SHA-256; an interrupted download resumes. `POST /api/engine/download` with `{"model": "ergo-cvq", "preset": "balanced"}` does the same from a script. **Use local folder…** still attaches weights that are already on disk.
->
-> **Custom Local & CVQ Folders:** Use **+ Add local model / CVQ folder…** in the Models header (or `POST /api/models/add_local`) to attach any supported architecture or different CVQ weight pack side-by-side. Entries persist in `<data_dir>/custom_models.json` and launch through `--model-spec`.
+### What Download & load fetches
+
+| Model | Downloads from | Size | Also downloads |
+| --- | --- | --- | --- |
+| **Liquid LFM3 1.7B** | `LiquidAI/LFM3-1.7B-MLX-4bit` | 1.0 GB | — |
+| **Mistral 5 Nano** | `ciruai/M5-Ultra-128-MXFP4-Mistral-5-Nano` | 63.3 GB | — |
+| **Mistral 5 Flash** | `ciruai/M5-Ultra-512-MXFP4-Mistral-5-Flash` | 258.3 GB | — |
+| **Mistral 5 Flash CVQ** | `ciruai/M5-Ultra-256-CVQ-Mistral-5-Flash` | 193.9 GB | — |
+| **Muse Glimmer 1.5 30B** | `meta-models/Muse-Glimmer-1.5-30B` | 59.6 GB | drafter `meta-models/Muse-Glimmer-1.5-30B-assistant` (5.5 GB) |
+| **Nemotron Cascade 3 30B** | `nvidia/Nemotron-Labs-Cascade-3-30B-A3B` | 63.2 GB | — |
+| **Inkling-2-Mini** | `thinkingmachines/Inkling-2-Mini` | 20.2 GB | — |
+| **Inkling-2-Mini CVQ** | `ciruai/M5-Ultra-256-CVQ-Inkling-2-Mini` | 22.3 GB | the Inkling-2-Mini weights, `thinkingmachines/Inkling-2-Mini` (20.2 GB), if not on the Mac yet |
+| **GLM-5.3-Flash CVQ** | `ciruai/M5-Ultra-256-CVQ-GLM-5.3-Flash` | 161.5 GB | — |
+| **Ling 3.2 Air** | `inclusionAI/Ling-3.2-air` | 129.3 GB | — |
+| **DeepSeek-V4.1-Flash-1214** | `deepseek-ai/DeepSeek-V4.1-Flash-1214` | 510.3 GB | — |
+| **DeepSeek-V4.1-Flash** | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 510.3 GB | — |
+| **DeepSeek-V4.1-Flash-1214 CVQ** | `ciruai/M5-Ultra-256-CVQ-DeepSeek-V4.1-Flash` | 396.6 GB | — |
+| **Amazon Ergo 1.1T-A55B CVQ** | `ciruai/M5-Ultra-512-CVQ-Amazon-Ergo-1.1T` | 448.6 GB | drafter `Amazon-FMR/Ergo-dspark` (6.5 GB) |
+| **Qwen4-35B-A3B M5 Ultra W8** | `ciruai/M5-Ultra-W8-Qwen4-35B-A3B` | 58.4 GB | drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (0.8 GB); loop adapter `sliderforthewin/Looped-Qwen4-35B-A3B` folder `mlx/default_t3` (24.5 MB, MIT license) |
+| **Qwen4-35B-A3B CVQ** | `ciruai/M5-Ultra-64-CVQ-Qwen4-35B-A3B` | 41.9 GB | drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (0.8 GB); loop adapter `sliderforthewin/Looped-Qwen4-35B-A3B` folder `mlx/default_t3` (24.5 MB, MIT license) |
+| **Qwen4-35B-A3B** | `Qwen/Qwen4-35B-A3B` | 113.7 GB | drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (0.8 GB) |
+| **ERNIE-5.5-Flash-Preview** | `baidu/ERNIE-5.5-Flash-Preview` | 165.9 GB | — |
+| **Inkling-2-Small** | `thinkingmachines/Inkling-2-Small` | 393.5 GB | — |
+| **Inkling-2-Small CVQ** | `ciruai/M5-Ultra-256-CVQ-Inkling-2-Small` | 222.8 GB | — |
+| **Kimi-K3.1-Pro** | `moonshotai/Kimi-K3.1-Pro` | 1,561.4 GB | nothing at first; once the weights are in, **Files** offers **Install DSpark** for the optional drafter `Inferact/Kimi-K3.1-Pro-DSpark` (5.0 GB); headless launches pass it with `--dspark-dir` |
+
+Every file is pinned to a commit and verified by size and SHA-256; an interrupted download resumes. `POST /api/engine/download` with `{"model": "ergo-cvq", "preset": "balanced"}` does the same from a script. **Use local folder…** still attaches weights that are already on disk.
+
+> **Custom Local & CVQ Folders:** Use **Add local…** in the Models header (or `POST /api/models/add_local`) to attach any supported architecture or different CVQ weight pack side-by-side. Entries persist in `<data_dir>/custom_models.json` and launch through `--model-spec`.
 
 ### Automatic Memory Fitting on 256 GB / 128 GB Macs
 
-Ciru RCS automatically inspects unified memory and macOS wired GPU limits at startup so models run without swap thrashing or jetsam kills:
+Ciru RCS inspects unified memory and the macOS GPU memory limit at startup, so models run without swap thrashing or the system closing the engine:
 
-- **Inkling-2-Small CVQ-v2.3 (`1× 256 GB` stock):** `594B-A17B` MoE in `2.80 bpw` Slab-128 H512 (`207.46 GiB` self-contained incl. bundled DSpark depth-7) fits a single stock 256 GB M5 Ultra at `218.5 GiB` wired plain / `223.1 GiB` wired hybrid (`256K` ctx, 8 slots, zero `sysctl` overrides), delivering `53.3 tok/s` plain / `98.4–100.9 tok/s` hybrid and `2,511 tok/s` 4K prefill.
-- **DeepSeek-V4.1-Flash-1214 CVQ-v2.3 (`1× 256 GB` stock or `2× 256 GB TP=2`):** `2.58 bpw` Slab-128 H1024 + lossless W8 `lm_head` (`172.2 GiB` wired weights, `0 GiB` wired disk-mmap Engram on SSD) fits a single stock 256 GB M5 Ultra at `183.5 GiB` pinned / `196.6 GiB` RSS (`256K` ctx), `198.2 GiB` RSS (`512K` ctx), and up to `1M` ctx via `SwaWinPool` (zero `sysctl` overrides), delivering `58.6 tok/s` plain / `134.5 tok/s` hybrid / `805 tok/s` `B=128` / `6,105 tok/s` 64K prefill, `0.0662` 65K KL (`-0.62%` PPL), `12/12` RULER through `250K`, and zero-repack `TP=2` TB5 RDMA scaling (`97.3 / 92.5 GiB` pinned/rank, `9,672 tok/s` 16K prefill, `0 B` worker SSD).
-- **DeepSeek-V4.1-Flash Native MXFP4 (`TP=2` on 2× 256 GB, or `TP=4` on 4× 128 GB):** On 2× 256 GB Macs, `auto` selects file-backed **mmap-broadcast Engram** (`0 GiB` anonymous Engram RAM, ~161 GiB total pinned Metal + ~95 GiB OS/page-cache headroom, 256K ctx) to avoid macOS jetsam kills; opt-in `RCS_ENGRAM_MODE=q4` (~51.5 GiB/node RAM-resident Q4 Engram, 128K ctx, ~205 GiB total RSS) is available on clean/headless 2× 256 GB nodes or ≥290 GB nodes. On 4× 128 GB Macs, `auto` selects **Q4 split-RAM Engram** (~25.8 GiB/node). On 2× 512 GB or 4× 256 GB, full FP8 split-RAM Engram and 1M context remain untouched.
-- **GLM-5.3-Flash (1× 256 GB):** Automatically trims scratch/KV headroom to stay safely below macOS’s default wired GPU cap while keeping speculative decoding active. On 512 GB Macs (or 256 GB Macs with raised `iogpu.wired_limit_mb`), full presets remain untouched.
+- **Inkling-2-Small CVQ** and **DeepSeek-V4.1-Flash-1214 CVQ** fit a single stock 256 GB M5 Ultra with no system settings changed. DeepSeek-V4.1-Flash-1214 CVQ also runs on 2 Macs with 128 GB or more each.
+- **DeepSeek-V4.1-Flash** (1214 and 1017) on 2 Macs with 256 GB or 4 Macs with 128 GB: the app picks the Engram storage that fits (see `RCS_ENGRAM_MODE` in section 5); on 2 Macs with 512 GB or 4 with 256 GB the full presets run unchanged.
+- **GLM-5.3-Flash** on one 256 GB Mac trims its working memory to stay below the default GPU memory limit and keeps speculative decoding on. On 512 GB Macs the full presets run unchanged.
 - Check `GET /status` (`max_ctx`, `max_slots`, `engram_mode`) after startup to see the exact active limits.
 
 ---
@@ -166,11 +222,11 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
   --port 18753
 ```
 
-### Multi-Node Cluster (e.g. DeepSeek-V4.1-Flash `TP=2` over Thunderbolt 5 RDMA)
+### Multi-Node Cluster (e.g. DeepSeek-V4.1-Flash on 2 Macs over Thunderbolt 5 RDMA)
 
 > **Cluster placement rule:** Always make your **largest-RAM Mac** Rank 0 (Coordinator). Single-node models always run on the Coordinator, and for multi-node models Rank 0 holds the model weights on disk and streams them to Worker ranks over RDMA (`0 B` worker SSD needed).
 
-**On Mac 1 (Coordinator, Rank 0 — holds weights, e.g. `10.10.10.1`):**
+**On Mac 1 (Coordinator, Rank 0 — holds weights, e.g. `10.0.0.1`):**
 ```bash
 "/Applications/Ciru RCS.app/Contents/Resources/runtime/launch" \
   --model-dir "$HOME/Library/Application Support/Ciru RCS/models/deepseek-v4.1-flash-1017" \
@@ -180,7 +236,7 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
   --port 18753 \
   --dist-rank 0 \
   --dist-world 2 \
-  --dist-master 10.10.10.1:29500
+  --dist-master 10.0.0.1:29500
 ```
 
 **On Mac 2 (Worker, Rank 1 — no local weights required):**
@@ -191,14 +247,17 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
   --preset balanced \
   --dist-rank 1 \
   --dist-world 2 \
-  --dist-master 10.10.10.1:29500
+  --dist-master 10.0.0.1:29500
 ```
 
-**In the app (no commands):** open Ciru RCS on every Mac. On the Mac you want as the **main Mac**, open the **Cluster** view and choose **Add a Mac or a screen**; it shows a 6-digit code. On each other Mac choose **Join a cluster** and enter that code. From then on any of them (or a screen-only machine that joined) can pick a model and the Macs it runs on, download weights to a chosen Mac, split or move them between Macs, and stop a model. The Cluster view warns when a Mac has RDMA switched off or is set to sleep, and says how to fix it. A model that runs on another Mac is reached at that Mac's address with the cluster's key, both shown on the **API** view. A Mac paired by an earlier build keeps working and shows **Take back control**.
+**In the app (no commands):** open Ciru RCS on every Mac. On the Mac you want as the **main Mac**, open the **Cluster** view and choose **Add a Mac or a screen**; it shows a 6-digit code. On each other Mac choose **Join a cluster** and enter that code. From then on any of them (or a screen-only machine that joined) can pick a model and the Macs it runs on, download weights to a chosen Mac, split or move them between Macs, and stop a model. The Cluster view warns when a Mac has RDMA switched off or is set to sleep, and says how to fix it. A model that runs on another Mac is reached at that Mac's address with the cluster's key, both shown on the **API** view. When a model was started through the cluster and a Mac also has remote access on with its own key and one address chosen under **Listen on** (for example its Thunderbolt or VPN address), other devices can use that Mac's own key only on that address; on any other address they get `401`. The cluster's key works on every address, programs on the Mac itself keep using its own key, and with **Listen on** set to all addresses nothing changes. A new **Listen on** choice applies from the next start of the model. A Mac paired by an earlier build keeps working and shows **Take back control**.
 
 **If a model's engine stops by itself** (for example killed under memory pressure), the app starts the same model again automatically, on the same Macs and with the same endpoint settings, at most 3 times in 30 minutes; after that it shows the error. Since `0.2.0-beta.31` the model server also exits with code `3` when its native worker dies, so a headless launch under a service manager is restarted instead of answering errors.
 
 **From your own agent:** the app ships an agent skill and an MCP server that can do everything the window can (models, downloads, cluster, harnesses). See `agent/README.md` inside the app (`Ciru RCS.app/Contents/Resources/agent/`). The switch **Your agents can run this app** on the API view turns this off.
+
+- The MCP tools `load_model`, `download_and_run_model` and `place_model` take an optional `context`: a whole number of tokens, a multiple of 1,024, at least 32,768 (or the preset's own size if that is smaller), and at most the preset's own. Leave it out to keep the size a running model has. Naming the size the model already runs with changes nothing; another size for a running model needs `replace_running` on the two load tools. `place_model` also takes `vision`. The app API takes the same `context` on `POST /api/engine/start`, `POST /api/engine/download` and `POST /api/cluster/place`. Example: `{"model": "qwen4-35b-a3b-m5-ultra-w8", "preset": "balanced", "context": 131072}` loads Qwen4 W8 Balanced at 128K.
+- `GET /api/state` shows what is running: `engine.context` is the context the model runs with, and `engine.contextAsked` is the size picked at load (`null` when the preset's own size was used).
 
 ---
 
@@ -206,7 +265,7 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 
 ### Distributed RDMA Transport (`RCS_DIST_*`)
 
-> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Starting in `0.2.0-beta.35` (hardened `dsv41-worker` `3774057`, 620/620 kernels mangled, 0 local symbols, 0 leaks), Ciru RCS enables lazy Metal 4.1 multimodal vision across all three DeepSeek-V4.1-Flash recipes (`deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`, and `deepseek-v4.1-flash-cvq`, `0 GiB` extra wired RAM text-only / `~926 MiB` on first image from the existing 48 shards) with full on/off controls (`--vision` / `--no-vision`, `RCS_VISION=1|0`, `RCS_PRELOAD_VISION=1`, API/MCP `vision` boolean, and Mac UI **Vision: On / Off** toggle). Starting in `0.2.0-beta.34` (same unified engine `850bfbd` and all 10 hardened Metal 4.1 workers, `3,459/3,459` kernels mangled, `0` local symbols, `0` leaks), Ciru RCS adds first-class native 512 GiB **DeepSeek-V4.1-Flash-1214** (`deepseek-v4.1-flash-1214`, loading 1214's native `encoding/encoding.py` and literal `special_spans` control tokens directly from the model folder) AND ships the qualified **DeepSeek-V4.1-Flash-1214** 256 GiB **CVQ-v2.3** (`2.58 bpw` Slab-128 H1024 + lossless W8 `lm_head`) checkpoint live on Hugging Face (`ciruai/M5-Ultra-256-CVQ-DeepSeek-V4.1-Flash`) and in the one-click catalog (`172.2 GiB` wired weights, `183.5 GiB` pinned / `196.6 GiB` RSS @ 256K, `198.2 GiB` RSS @ 512K, fits 1M via `SwaWinPool`, `0.0662` 65K KL / `-0.62%` PPL, `58.6` plain / `134.5` hybrid / `805` B=128 / `6,105` 64K prefill, `12/12` RULER through 250K, and zero-repack `TP=2` TB5 RDMA scaling at `~95 GiB/Mac` & `9,672 tok/s` 16K prefill). Building on `0.2.0-beta.33` (unified engine `850bfbd`, all 10 hardened Metal 4.1 workers with `3,459/3,459` kernels mangled, `0` local symbols, `0` leaks), Ciru RCS upgrades **DeepSeek-V4.1-Flash-1214** INT8 prefill to block-128 FP32-accumulated scaling (cutting excess KL by `44–51%` at full speed), ships the tuned **DeepSeek-V4.1-Flash-1214 CVQ-v2.3 256 GiB** (`2.58 bpw` + lossless W8 head) Metal 4.1 runtime with `512K` context and `10–15%` batch/verify speedups, and adds **DeepSeek-V4.1 CVQ-v2.3 TP=2 TB5 RDMA** tensor parallelism (`~95 GiB/Mac`, `1.60x` prefill scaling, zero weight repacking). Starting in `0.2.0-beta.32` (unified engine `69005ac`, all 10 hardened Metal 4.1 workers with `3,419/3,419` kernels mangled, `0` local symbols, `0` leaks), Ciru RCS integrates **Qwen4-35B-A3B TP=2/4 TB5 RDMA & NAX prefill waves** (`20.8K TP=1 / 33.5K TP=2` PP16K, `31.8K TP=2` PP64K, `1.61×` scaling, `37.4 GiB` RSS/node, `0 B` worker SSD) alongside the Qwen4 protocol/vision/1M/concurrency fixes (`224` SLO / `384` max slots, `106.5 s` 1M cold prefill, `20.6 ms` warm TTFT, Anthropic `/v1/messages` + XML tools + `image_url` vision); adds **DeepSeek-V4.1-Flash-1214** literal `special_spans` tokenization (`_SpanPrefixTokenCache`) and 3-regime **CVQ-v2.3 Slab-128 H512** Metal 4.1 runtime alongside DeepSeek-V4.1 TP>1 Engram/Markov/ring fixes, `seed=0` determinism, and DSML attribute-order/unclosed-tag recovery; fixes **Inkling-2-Small** multi-slot/SWA/DSpark state isolation, `Inkling2StreamParser` >32-char tool headers and missing `<|end_message|>` recovery, and `reasoning_effort`/`output_text` normalization; and fixes **Amazon Ergo** W8A8 dense attention precision, repeated `<ctrl1>` stripping, long-prefill SSE header deadlines (`RCS_SSE_HEADER_DEADLINE_S`), and `tool_choice="none"` prefix-cache preservation with exact `reasoning_tokens` across Ergo, Inkling-2, and DeepSeek-V4.1. Starting in `0.2.0-beta.30` (unified engine `84d7ddf`, all 10 hardened Metal 4.1 workers with `3,049/3,049` kernels mangled, `0` local symbols, `0` leaks), Ciru RCS integrates **DeepSeek-V4.1 Sub-project 3B TP=2 TB5 RDMA** (dual-rail Lyapunov UMA sync, `0 B` worker SSD, up to `128` concurrent slots on both 1-node and 2-node TP=2, `15/15` 0-ULP bit-locked coupled Gumbel-Max, `9.45K–9.68K tok/s` cold prefill across `16K–524K`, `62.2 ms` 524K warm TTFT, `1,102.9 tok/s` sustained / `1,927 tok/s` peak at `c=128`); integrates **Kimi-K3.1-Pro TP=4 Wave 1–3.3** (`16` concurrent slots, `4K` prefill chunk, 1-pass batched coupled DSpark, zero-barrier deferred KDA commit across all 16 slots); integrates native **TP=2/4 Ling-3.2-flash** FP8+MTP+VL support and **`+38%` TP=2 prefill** via Pipe2Ext AllReduce overlap & strided INT8 MoE (`2,906 tok/s` PP8K Flash / `8,260 tok/s` PP8K Air); and ships all **7 verified M5 Ultra silicon laws** across the fleet: Metal 4.1 Warp-Bitonic Top-K (`1.86×–4.15×` faster, `0`-diff), Two-Tier streak-adaptive PosRing cooldown, `<think>`-scoped `4,096`-token `ThinkingLoopGuard`, Qwen4 `M<=16` GDN verify & `PosRing cap=15` (`+18.1%` copy, `+6.1%` prose) plus zero-reload `40L <-> 72L` loop-adapter & `xhigh` reasoning-effort decoupling hook (auto-enabled when `loop_adapter_mlx.safetensors` is present or `RCS_QWEN4_LOOP_ADAPTER` is set), Amazon Ergo causal burst-12 DSpark widening (`+3.24%` geomean, default `RCS_ERGO_BURST_WIDE=12`), fused 5-layer DFlash2 (`4.18 -> 1.56 ms`), and 4-round warmed per-request Dinkelbach calibration on ERNIE-5.5 (`+5.2%` hybrid). Starting in `0.2.0-beta.29` (unified engine & all 10 hardened Metal 4.1 workers `6758609`, 2,895/2,895 Metal kernels mangled, 0 local symbols / 0 leaks), Ciru RCS adds **Qwen4-35B-A3B M5 Ultra W8 Flagship** (`qwen4-35b-a3b-m5-ultra-w8`, `ciruai/M5-Ultra-W8-Qwen4-35B-A3B`, `54.35 GiB`, BF16 parity, `18.3K` PP4K, `209–252 tok/s` `B=1` hybrid, `708 tok/s` `c=8`, `1,030 tok/s` GPU / `980 tok/s` HTTP `c=16`, 16 slots) and **Qwen4-35B-A3B CVQ** (`qwen4-35b-a3b-cvq`, `ciruai/M5-Ultra-64-CVQ-Qwen4-35B-A3B`, `38.97 GiB`, fits 64 GiB Macs at 256K+ and 1M native context, `180.9` plain / `271.3` hybrid / `773.9` `c=16` tok/s) with upgraded `mtp-1207` MTP-3 weights and Waves P2/P3/D1–D3/C1/C2; upgrades **Amazon Ergo 1.1T CVQ-v2.3** for 1×512 (`8 KiB BN=64` prefill, Sparse Compact-K `BM=16` NAX down/up up to `M=48` `+45.4%`, warp-parallel Top-8 bucketing `2.7×` faster, Split-INT8 NAX FP32-logits LM head, `B=8` `62.3 tok/s`) and 2-node TP=2 (whole-expert EP=2 replication, 2 MiB adaptive UMA with Lyapunov `sched22` default, tail-free W8 dense grids, `PP8192`); upgrades **DeepSeek-V4.1-Flash** (CVQ-v2 & MXFP4) with bit-locked coupled Gumbel-Max across BF16/W8 LM heads, 1-wave Q4 DSpark, GPU CertHead early-exit, parallel 15-bit trellis (`+12%` NAX), 6 KiB `BN=32` verify, and multi-slot `PrefillBatch`; and adds universal late prefix-cache re-check for simultaneous shared-prefix bursts and configurable `RCS_EVENT_SPIN_MS`. Starting in `0.2.0-beta.27` (unified engine & all 10 hardened Metal 4.1 workers `6a6c24d`, 0 local symbols / 0 leaks), Ciru RCS adds **Inkling-2-Small CVQ-v2.3** (`inkling-2-small-cvq`, `ciruai/M5-Ultra-256-CVQ-Inkling-2-Small`, `594B-A17B` in `207.46 GiB` at `2.80` bpw Slab-128 H512 + lossless W8 non-MoE + bundled DSpark depth-7, `0.02242` 65K KL / `95.94%` Top-1 / `99.998%` Top-10, fitting a single stock `256 GiB` Mac at `223.1 GiB` wired for 256K context, `53.3 tok/s` plain / `98.4–100.9 tok/s` hybrid, `2,511 tok/s` 4K prefill) alongside native W8+BF16 `inkling-2-small`; and merges the **Qwen4-35B-A3B M5 Ultra Flagship** backend (`CVQ-G4-H64 + W8-Spine + 48K SLC shortlist`, Prefill Wave P1 + Decode Wave D1 up to `180.9 tok/s` plain / `271.3 tok/s` hybrid / `11.1K tok/s` prefill, plus QSA TopK512 TG barrier race and constant `nSplits=8` `pos=256` 0-ULP fixes). Starting in `0.2.0-beta.26` (unified engine & all 10 hardened Metal 4.1 workers `7ddebc6`, 0 local symbols / 0 leaks), Ciru RCS upgrades **Amazon Ergo 1.1T-A55B CVQ** (`ergo-cvq`) to **CVQ-v2.3 Slab-128 H1024** (`ciruai/M5-Ultra-512-CVQ-Amazon-Ergo-1.1T`, `417.80 GiB`, `3.120` expert bpw + lossless W8 dense, `0.01743` 65K KL beating Ergo-SiOQ by `15.5%` and CVQ-v1 by `57%`, fitting `1× 512 GiB` or lossless `2× 256 GiB` TB5 RDMA with split M=1 Slab-128 dispatch); adds **DeepSeek-V4.1-Flash CVQ-v2** (`deepseek-v4.1-flash-cvq`, `ciruai/M5-Ultra-256-CVQ-DeepSeek-V4.1-Flash`, `2.58` bpw trellis, `191.7 GiB` wired at `256K` and `207.3 GiB` wired at `1M` via `SwaWinPool` on a single stock `256 GiB` Mac, `102.4 tok/s` hybrid, lazy Metal 4.1 vision) alongside native MXFP4 `deepseek-v4.1-flash-1017`; replaces legacy `glm-5.3-flash-oq4e-mtp` in the download catalog with **GLM-5.3-Flash CVQ** (`glm-5.3-flash-cvq`, while keeping legacy local-folder launch and tool parsing); enables persistent NVMe `DiskPrefixStore` by default on single-host DeepSeek-V4.1 and ERNIE-5.5 (`49.9x` warm-turn TTFT on ERNIE-5.5, `6.51 GiB/s` reload on DeepSeek-V4.1); and ships lazy ViT residency on Qwen4-35B-A3B (`-0.84 GiB` text-only RSS), support-matched GPU Gumbel-Max sampling on ERNIE-5.5 (`+5.6%` `T=1.0`), calibrated `T>0` TreeSpec on GLM-5.3, and `64M`-pixel VL decompression-bomb guards. Starting in `0.2.0-beta.25` (engine `f64bdea`, hardened `glm53-worker` 280/280 kernels mangled), Ciru RCS adds **GLM-5.3-Flash CVQ** (`glm-5.3-flash-cvq`, `ciruai/M5-Ultra-256-CVQ-GLM-5.3-Flash`, 150.43 GiB direct BF16-sourced 3.88-bpw mixed VQ4+G4+H32 + 100% G4 MTP-0, fitting a stock 256 GiB Mac at 170.64 GiB Metal with 528K context & `autoFit=0`), ships optimized CVQ Metal 4.1 decode/verify/prefill kernels (51.6 tok/s plain, 85.7 tok/s greedy / 72.8 tok/s T=0.6 hybrid MTP-0, 2,542 tok/s prefill, 256K needles 2/2 exact), and fixes greedy MTP-0 LM-head confidence rescoring for EV-trim (+70% greedy hybrid speed across both CVQ and legacy `oQ4e-mtp`). Starting in `0.2.0-beta.24` (unified v23 engine & all 10 hardened Metal 4.1 workers `f58e7be`), Ciru RCS adds **Qwen4-35B-A3B** (`qwen4exp-worker`, W8+BF16 + UMA PLE + DFlash2 + optional local CVQ-4 overlay, 1M native context with auto 4-slice INT8 KV), **ERNIE-5.5-Flash-Preview** (`ernie55-worker`, native FP8+MXFP4, `Ernie55StreamParser`, F32 sinks/k_norm & deterministic DSA), and **Inkling-2-Small** (`inkling2-worker --family inkling2`, 594B-A17B); upgrades **Amazon Ergo 1.1T-A55B CVQ** to direct **BF16-sourced CVQ** (`95.0%` top-1 vs BF16, `+0.37%` PPL) plus Wave A/B/C kernels (`+18%` plain single-node decode to `24.8 tok/s`, `18.8 tok/s` at 265K via FlashDecoding-NAX INT8-KV, CPU NEON Markov & 0-ULP TreeSpec, lossless pure W8 dense `q6Mask=0` on `2x256 GB` auto-fit); adds FlashDecoding-NAX INT8-KV on Inkling-2, exact GPU Top-K (`K<=64`) & lossless batched `T>0` speculation across all v23 backends, and missing threadgroup barrier fixes for GLM-5.3, Kimi-K3.1, and Inkling-2. Starting in `0.2.0-beta.22` (built on `0.2.0-beta.21`, unified engine & all 8 hardened Metal 4.1 workers `090d4be`), Ciru RCS adds per-model tested node-count selection (`DeepSeek-V4.1: 1/2/4`, `Amazon Ergo 1.1T-A55B CVQ: 1/2`, `Kimi-K3.1-Pro: 4`, single-node models: `1`), built-in local CVQ cards plus `+ Add local model / CVQ folder…` side-by-side custom weight import (`custom_models.json` + `--model-spec`), qualified 1-node & 2-node TP=2/EP=2 Amazon Ergo 1.1T-A55B CVQ (`ergo-worker`, 2×256 GB wired auto-fit, 1-pass batched DSpark, and `ErgoStreamParser` `<ctrl1>`–`<ctrl4>`/`<ctrl100>` reasoning & tool streaming), and Inkling-2-Mini packed CVQ-3 (`3.13 bpw`) / CVQ-4 (`4.13 bpw`) with 1-pass batched DSpark and `F_NOCACHE` CVQ pread; from `0.2.0-beta.21` (`2305a64`), all backends load safetensors through a 16 KiB-aligned `F_NOCACHE` bounce buffer (0 MiB APFS UBC page-cache growth during load), GLM-5.3-Flash tightens its stock 256 GB wired auto-fit (69% cap -> ~175.7 GiB while keeping MTP-0 active, logging `iogpu.wired_limit_mb`/`wired_lwm_mb`/`dynamic_lwm`), and all distributed TP backends include AGX `waitForEvent` watchdog fallthrough detection plus GPU-pulsed RDMA barriers eliminating IOGPU anti-phase eviction ping-pong; from `0.2.0-beta.20` (`1a4974a`), every model family streams OpenAI `tool_calls` arguments incrementally token-by-token (DeepSeek-V4.1, Kimi-K3.1-Pro, Inkling-2/Tess, GLM-5.3-Flash, Ling 3.2 Air, LingSante, Qwen, and Liquid LFM3) with elapsed-time SSE `: keepalive` heartbeats (`RCS_SSE_KEEPALIVE_S`, default 15s) so large file-writing tool calls and long prefills never trigger client stream-stall timeouts; additionally, from `0.2.0-beta.19`, concurrent multi-slot Kimi-K3.1-Pro DSpark and GLM-5.3 external drafter aux-capture seeds are flushed safely before overwrites with unseeded gap-floor guards, HTTP request bodies support up to 64 MiB text / 256 MiB multimodal (configurable via `--max-request-body-mb` / `CIRU_MAX_REQUEST_BODY_BYTES`), headless CLI overrides (`--model-alias`, `--kv-pages`, `--max-slots`, `--lossless-prefill`) are supported, Inkling-2/Tess uses `LOCAL_RING=8192` + exact prefix snapshot walk + malformed tool-JSON fallback, client `max_tokens` above `max_ctx` is clamped instead of returning HTTP 400, and TB5 RDMA shard client fixes are bundled. Starting in `0.2.0-beta.16`, launching through the Ciru RCS app API automatically forwards allowlisted `RCS_DIST_*` and `RCS_ENGRAM_*` variables from the Coordinator Mac to all paired Worker Macs; for manual headless CLI launches, set identical values on every rank.
+> **Consistency rule:** Every `RCS_DIST_*` variable is exchanged during cluster bootstrap and **must have the exact same value on all ranks** (or be unset on all ranks). Since `0.2.0-beta.16`, launching through the Ciru RCS app API automatically forwards allowlisted `RCS_DIST_*` and `RCS_ENGRAM_*` variables from the Coordinator Mac to all paired Worker Macs; for manual headless CLI launches, set identical values on every rank.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -217,37 +276,32 @@ Ciru RCS automatically inspects unified memory and macOS wired GPU limits at sta
 | `RCS_DIST_LOAD_TIMEOUT_MS` | `300000` | Bulk weight/Engram RDMA streaming & load-barrier timeout in milliseconds (`1000..3600000`; default 5 minutes). Peer disconnects (e.g. `SIGKILL`) still abort immediately via TCP EOF. |
 | `RCS_DIST_FORCE_TB_GID` | `auto` | Override Thunderbolt GID[0] fallback (`0` or `1`). Normally leave unset: `0.2.0-beta.16` automatically negotiates GID[0] fallback symmetrically per cable if RoCEv2 GID discovery is empty. |
 
-### Memory, CVQ & Model Tuning
+### Memory, CVQ & Model Settings
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `RCS_CVQ_DIR` | `""` | Packed CVQ directory for Inkling-2-Mini CVQ (set automatically from `--cvq-dir`) |
-| `RCS_CVQ_MODE` | `""` | Active Inkling-2 packed CVQ tier (`cvq3` or `cvq4`; set automatically from `--cvq-mode`) |
-| `RCS_ERGO_DSPARK_DIR` | auto | Path to companion `Amazon-Ergo-DSpark*` drafter weights (auto-discovered in sibling folder when present) |
-| `RCS_ERGO_CVQ_*` | auto | Forwarded from Coordinator to paired Worker ranks on 2-node Ergo CVQ (`SPARSE_MAX_M`, `DN_INT8`, `DENSE_Q6`, `DENSE_Q4`) |
-| `RCS_ERGO_BURST_WIDE` | `12` | Causal DSpark burst block width for Amazon Ergo (`12` default = `+3.24%` geomean; set `0` to lock at `B=8`) |
-| `RCS_QWEN4_LOOP_ADAPTER` | auto | Optional path to Qwen4 `loop_adapter_mlx.safetensors` for zero-reload `40L <-> 72L` switching (auto-detected if placed in model dir or sibling `Qwen4-35B-A3B-LoopAdapter-mlx-t3*` folder) |
-| `RCS_QWEN4_XHIGH` | auto (`1` w/ adapter) | Decouples `reasoning_effort="xhigh"` template from `72L` loop depth on Qwen4 (`loop_depth=1` forces 40L, `loop_depth=3` forces 72L) |
-| `RCS_LOOP_GUARD` | `1` | Enables `<think>`-scoped `4,096`-token rolling-hash `ThinkingLoopGuard` (`0` disables globally, or pass `"loop_guard": false` per request) |
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-node Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (broadcast to all ranks). `auto` uses `fp8` on ≥360 GB (`TP=2`) / ≥220 GB (`TP=4`), `q4` (RAM-resident, 0 disk I/O) on ≥290 GB (`TP=2`) / ≥144 GB (`TP=4`, e.g. 4× 192 GB+), and `mmap` below that (including desktop 2× 256 GB and 4× 128 GB Macs to prevent jetsam). |
-| `RCS_PREFILL_INT8` | `2` | DeepSeek-V4.1-Flash prefill precision at `M >= 256` (`2` = block-128 FP32-accumulated INT8 MoE + FP8 projections, `1` = MoE-only INT8, `0` = pure FP16-NAX lossless prefill). Decode, speculative verify, and MLA KV cache are already 100% FP16/BF16-NAX by default. |
-| `RCS_IDX_INT8` | `1` | DeepSeek-V4.1-Flash Lightning Indexer prefill precision at `M >= 17` (`1` = INT8-NAX indexer, `0` = pure FP16 indexer). Combine `RCS_PREFILL_INT8=0 RCS_IDX_INT8=0` for zero INT8 anywhere in the forward pass. |
-| `RCS_VISION` | `auto` | Turn multimodal vision on (`1`/`true`/`on`) or off (`0`/`false`/`off`) on DeepSeek-V4.1-Flash without editing model files (CLI `--vision`/`--no-vision` takes precedence; single-node `TP=1` only). |
-| `RCS_PRELOAD_VISION` | `0` | Set to `1` to eagerly preload the `~926 MiB` BF16 DeepSeek-V4.1 vision encoder at startup instead of lazy-loading it on the first image request. |
-| `RCS_PREFIX_CACHE_DIR` | `~/.cache/ciru-rcs/prefix-cache` | Persistent NVMe prefix KV cache directory for single-host DeepSeek-V4.1, Qwen4, and ERNIE-5.5 (`off`/`0`/`none` disables disk persistence). |
-| `RCS_PREFIX_CACHE_MAX_GB` | `32` | Maximum NVMe disk budget (GiB) for `DiskPrefixStore` (`0` disables disk persistence). |
-| `RCS_GLM53_NO_AUTOFIT` | `0` | Set to `1` to bypass automatic wired-memory fitting on GLM-5.3-Flash (useful only if you manually raised `iogpu.wired_limit_mb`). |
+| `RCS_CVQ_DIR` | `""` | Packed CVQ directory: Inkling-2-Mini CVQ's downloaded CVQ pack, or a packed CVQ folder attached with a local Inkling-2 or Qwen4 model (set automatically from `--cvq-dir`) |
+| `RCS_CVQ_MODE` | `""` | Active Inkling-2-Mini CVQ tier (`cvq3` or `cvq4`; set automatically from `--cvq-mode` or the preset) |
+| `RCS_ERGO_DSPARK_DIR` | auto | Path to the companion Ergo drafter weights (set automatically from `--dspark-dir`; the app finds an `Amazon-Ergo-DSpark-dd6ea892`, `Amazon-Ergo-DSpark` or `Ergo-dspark` folder beside the model or in its models folder, or a `dspark` folder inside the model folder) |
+| `RCS_QWEN4_LOOP_ADAPTER` | auto | Optional path to the Qwen4 `loop_adapter_mlx.safetensors` file for deeper reasoning without reloading. A path you set wins; otherwise it is set from `--loop-adapter-dir` (the adapter the app downloads for Qwen4-35B-A3B M5 Ultra W8 and CVQ), or auto-detected if placed in the model folder or a sibling `Qwen4-35B-A3B-LoopAdapter-mlx-t3*` folder |
+| `RCS_QWEN4_XHIGH` | auto (`1` with adapter) | With the loop adapter, lets `reasoning_effort="xhigh"` use the deeper reasoning mode on Qwen4 |
+| `RCS_LOOP_GUARD` | `1` | Stops a reply that keeps repeating itself while thinking (`0` disables it everywhere, or pass `"loop_guard": false` per request) |
+| `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-Mac Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (sent to all ranks). `auto` uses `fp8` with ≥360 GB per Mac on 2 Macs or ≥220 GB on 4 Macs, `q4` (kept in memory, no disk reads) with ≥290 GB on 2 Macs or ≥144 GB on 4 Macs, and `mmap` below that (including 2× 256 GB and 4× 128 GB Macs, so macOS does not close the engine). |
+| `RCS_PREFILL_INT8` | `2` | DeepSeek-V4.1-Flash prefill precision for long prompts (`2` = INT8 MoE + FP8 projections, `1` = INT8 MoE only, `0` = full FP16 prefill). Decode, speculative verify and the KV cache already run at FP16/BF16. |
+| `RCS_IDX_INT8` | `1` | DeepSeek-V4.1-Flash Lightning Indexer prefill precision (`1` = INT8, `0` = FP16). Combine `RCS_PREFILL_INT8=0 RCS_IDX_INT8=0` for no INT8 anywhere. |
+| `RCS_VISION` | `auto` | Turn multimodal vision on (`1`/`true`/`on`) or off (`0`/`false`/`off`) on DeepSeek-V4.1-Flash without editing model files (CLI `--vision`/`--no-vision` takes precedence; single-Mac runs only). |
+| `RCS_PRELOAD_VISION` | `0` | Set to `1` to load the `~926 MiB` BF16 DeepSeek-V4.1 vision encoder at startup instead of on the first image request. |
+| `RCS_PREFIX_CACHE_DIR` | `~/.cache/ciru-rcs/prefix-cache` | Disk prefix cache directory for single-Mac DeepSeek-V4.1, Qwen4, ERNIE-5.5, Mistral 5, Muse Glimmer and Nemotron (`off`/`0`/`none`/`false`, or an empty value, turns the disk cache off). |
+| `RCS_PREFIX_CACHE_MAX_GB` | `32` | Maximum disk space (GiB) for the prefix cache (`0` turns the disk cache off). |
+| `RCS_GLM53_NO_AUTOFIT` | `0` | Set to `1` to turn off automatic memory fitting on GLM-5.3-Flash (useful only after raising the GPU memory limit, see section 6). |
 | `RCS_SSE_HEADER_DEADLINE_S` | `10.0` | Seconds to wait before emitting SSE response headers and `: keepalive` heartbeats during long prefills so upstream proxies (e.g. Cloudflare) never time out waiting for the first token (`0` restores first-token start). |
-| `CIRU_MAX_REQUEST_BODY_BYTES` | `67108864` / `268435456` | Override HTTP request body ceiling in bytes (`64 MiB` text / `256 MiB` multimodal default, supporting 1M-token prompts; returns HTTP `413` if exceeded). |
+| `CIRU_MAX_REQUEST_BODY_BYTES` | `67108864` / `268435456` | Override HTTP request body ceiling in bytes (`64 MiB` text / `256 MiB` multimodal default, supporting 1M-token prompts; returns HTTP `413` if exceeded; `--max-request-body-mb` takes precedence). |
 
 ### Full-Precision / Non-INT8 Mode (DeepSeek-V4.1-Flash-1214)
 
-On native **DeepSeek-V4.1-Flash-1214** (`deepseek-v4.1-flash-1214`), all decode, speculative verify, and MLA KV cache operations already run in pure FP16/BF16-NAX with the official weights (`FP8` dense + `MXFP4` experts + `BF16` LM head). INT8 is only used during prefill (`RCS_PREFILL_INT8=2` at `M >= 256` and `RCS_IDX_INT8=1` at `M >= 17`).
+On native **DeepSeek-V4.1-Flash-1214** (`deepseek-v4.1-flash-1214`), decode, speculative verify and the KV cache already run at FP16/BF16 with the official weights (`FP8` dense + `MXFP4` experts + `BF16` LM head). INT8 is used only during prefill of long prompts (`RCS_PREFILL_INT8=2` and `RCS_IDX_INT8=1`).
 
-To disable INT8 prefill completely (100% FP16-NAX end-to-end):
+To turn INT8 prefill off completely:
 
 - **Headless CLI:** pass `--lossless-prefill` (sets `RCS_PREFILL_INT8=0`) and optionally `RCS_IDX_INT8=0`:
   ```bash
@@ -261,15 +315,15 @@ To disable INT8 prefill completely (100% FP16-NAX end-to-end):
   ```bash
   RCS_PREFILL_INT8=0 RCS_IDX_INT8=0 open -a "Ciru RCS"
   ```
-  *(For multi-node `TP=2/4`, `RCS_PREFILL_INT8` and `RCS_IDX_INT8` are not auto-forwarded across cluster nodes yet — set them on every participating Mac.)*
+  *(On 2 or 4 Macs, `RCS_PREFILL_INT8` and `RCS_IDX_INT8` are not forwarded across the cluster yet — set them on every participating Mac.)*
 
 ### Multimodal Vision On / Off (DeepSeek-V4.1-Flash)
 
-All three DeepSeek-V4.1-Flash recipes (`deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`, and `deepseek-v4.1-flash-cvq`) ship with their vision weights embedded inside the existing 48 checkpoint shards — **no separate vision/mmproj file download is required**. Vision is enabled by default on single-Mac (`TP=1`) launches and lazy-loads on the first image (`0 GiB` extra wired RAM on text-only workloads; `~926 MiB` BF16 once an image is processed; set `RCS_PRELOAD_VISION=1` to preload at startup). Multi-node `TP=2/4` runs keep vision disabled.
+All three DeepSeek-V4.1-Flash recipes (`deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`, and `deepseek-v4.1-flash-cvq`) ship with their vision weights inside the existing checkpoint shards — **no separate vision/mmproj file download is required**. Vision is on by default when the model runs on one Mac and loads on the first image (no extra memory for text-only work; `~926 MiB` BF16 once an image is processed; set `RCS_PRELOAD_VISION=1` to load it at startup). Runs on 2 or 4 Macs keep vision off.
 
 To turn vision on or off explicitly (precedence: CLI flag > `RCS_VISION` env > checkpoint default):
 
-- **Mac GUI app:** use the **Vision: On / Off** toggle on any DeepSeek-V4.1 card before clicking **Load** / **Download & load**.
+- **Mac GUI app:** use the **Vision** switch (On / Off) on a DeepSeek-V4.1 model before clicking **Load** / **Download & load**.
 - **App API / MCP:** pass `"vision": false` (or `true`) to `launch` / `download` (`POST /api/engine/start`, `load_model`, or `download_and_run_model`), e.g.:
   ```json
   {"model": "deepseek-v4.1-flash-1214", "preset": "balanced", "vision": false}
@@ -282,7 +336,8 @@ To turn vision on or off explicitly (precedence: CLI flag > `RCS_VISION` env > c
     --preset balanced \
     --no-vision
   ```
-- **M5 Ultra fleet (`model` selector):** all single-node DeepSeek-V4.1 profiles enable vision by default; add `RCS_VISION=0` to `~/.local/share/ciru-rcs/runtime.env` (or pass `--no-vision` to `rcs-serve-dsv41` / `serve_openai.py`) to disable it. When disabled, `GET /rcs/status` reports `"supports_multimodal": false` and image requests return HTTP `400`.
+
+When vision is off, `GET /rcs/status` reports `"supports_multimodal": false` and image requests return HTTP `400`.
 
 ---
 
@@ -341,10 +396,25 @@ If some shards live on a host serving `rcs-weight-server` (port `29600`) rather 
 }
 ```
 
-- `model_dir`: folder name under the remote `rcs-weight-server --root` directory (no path separators or `..`).
+- `model_dir`: folder name under the directory the remote `rcs-weight-server` serves (no path separators or `..`).
 - `shards`: maps each non-local `.safetensors` filename to `<host>:<port>` (prefer routable LAN IPs over `.local` names on multi-homed clusters). Local shards present on disk take precedence.
 
 ### Log & Data Locations
 - App data & models: `~/Library/Application Support/Ciru RCS/`
-- The app writes `Logs/engine.log` under the app data directory and keeps the last nonempty log as `Logs/engine.previous.log` when the next engine starts.
+- The app writes `Logs/engine.log` under the app data directory and keeps the last nonempty log as `Logs/engine.previous.log` when the next engine starts. Set `RCS_ENGINE_LOG_KEEP=<2..30>` to keep timestamped archives within a 2 GiB budget (retaining the newest archive even if it alone exceeds the budget). Unset or set `RCS_ENGINE_LOG_KEEP=1` to restore single-previous-log behavior.
 - Benchmark records: `~/Library/Application Support/Ciru RCS/benchmarks/`
+
+### Optional Router & Diagnostics Flags (All Off by Default)
+
+These opt-in environment variables preserve `http://127.0.0.1:18753/v1` and model alias `main` when unset or set to `0`:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `RCS_ROUTER_STATUS=1` | off (`404`) | Enables authenticated `GET /rcs/activity` (coarse `waiting`/`prefilling`/`generating` phases, prompt/generated counts, elapsed/idle seconds; unavailable prefill percentage/ETA stay `null`) and `GET /v1/models/status` (alias, stable model ID, loaded/ready/draining state, effective `max_ctx`, world size, thinking default). |
+| `RCS_SSE_DATA_KEEPALIVE=1` | off | On OpenAI SSE streams only (not Anthropic), defaults `RCS_SSE_HEADER_DEADLINE_S` to `1` and `RCS_SSE_KEEPALIVE_S` to `10` (unless explicitly overridden) and sends empty content/text data chunks instead of `: keepalive` comments during waits, falling back to comments after 1,800 s without worker activity. First real token alone starts throughput accounting. |
+| `RCS_MODEL_ID_ALIAS=1` | off | Lists and accepts the active non-path catalog `model_id` alongside `main` on `/v1/models` and inference routes (`main` stays first; unknown or previously loaded IDs return `400`). |
+| `RCS_TOKENIZER_ROUTES=1` | off (`404`) | Enables authenticated `POST /tokenize`, `/v1/tokenize` (accepting exactly one of `prompt` or text-only `messages`, optional `return_token_strs` and `add_special_tokens`; rejects images and client `chat_template`) and `POST /detokenize`, `/v1/detokenize` (`tokens` integer array) using the active generation formatter without touching inference counters. |
+| `RCS_OMLX_USAGE=1` | off | Adds oMLX-compatible fields (`input_tokens`, `output_tokens`, `time_to_first_token`, `prompt_eval_duration`, `generation_duration`, `total_time`, `prompt_tokens_per_second`, `generation_tokens_per_second`) to OpenAI `usage` without overwriting existing keys, altering `timings`, or changing Anthropic responses. |
+| `RCS_REQUEST_LOG=1` | off | Writes owner-only (`0600`), redacted JSONL records to `Logs/requests.jsonl` (one record per handled inference attempt; 50 MiB rotation, up to 10 archives, bounded non-blocking background writer). Never logs client IPs, prompts, outputs, tools, keys, headers, raw error strings, or local paths. |
+
+To disable any feature, unset its variable (or set it to `0`) and restart the engine. For headless model lifecycle control (`GET /admin/v1/state`, `POST /admin/v1/load`, `/unload`, `/restart`), see `agent/README.md`.
