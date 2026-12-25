@@ -6,9 +6,18 @@ This guide gives coding agents, benchmarks, and automation scripts everything ne
 
 ---
 
+### Changes in 0.2.0-beta.40
+
+- **GLM-5.4 (`glm-5.4`, 750B MXFP8 Loop):** New multi-Mac model in both editions for 2 Macs (512 GB each) or 4 Macs (256 GB each) joined by Thunderbolt 5 RDMA. Ships with `balanced` (256K, low reasoning), `reasoning` (256K, max reasoning), and `long-context` (512K, low reasoning) presets, 8 concurrent slots, native MXFP8 weights with BF16 precision, built-in MTP + ContextCopy drafting, and optional DFlash2 drafting (`Inferact/GLM-5.4-DFlash2`, 3.8 GB, installed on all participating Macs from **Files → Install DSpark**).
+- **DeepSeek-V4.1-Flash-1214 BOS Guard:** Turns on a non-BOS MoE expert guard by default on DeepSeek-V4.1-Flash-1214 (native and CVQ) to stop occasional doubled words around line breaks on short prompts. Toggle **BOS Guard** (On / Off) in the Models loader, pass `nonBosGuard` to API/MCP launch or placement calls, pass `--non-bos-guard` / `--no-non-bos-guard` to the headless launcher, or set `RCS_DSV41_NON_BOS_GUARD=0` / `1`. DeepSeek-V4.1-Flash (1017) keeps the guard off by default.
+- **DeepSeek SSD-backed Engram by default:** Both editions now use SSD-backed Engram rows across all memory sizes and check peer compatibility before placing borrowed DeepSeek runs so missing lender support surfaces cleanly.
+- **DeepSeek Harness one-click setup:** Adds the desktop app profile (`~/.dsh/profiles/desktop/cordis.patch.yml`), configures `maxRequestImages: 16` and `imageOffloadCountQuantum: 10` to match the server's 16-image per-request limit, and writes `input: [text, image]` when vision is enabled.
+- **Sampling & tool-call fixes:** Exact GPU `top_k` + `top_p` sampling across all models, and a fix in Amazon Ergo tool calls so literal `#` and `@` characters (comments, decorators) are preserved cleanly.
+- **Daily update check:** Quietly checks the signed update feed once a minute after launch and once a day thereafter (disable with `CIRU_RCS_NO_AUTO_UPDATE_CHECK=1`; never installs automatically).
+
 ### Changes in 0.2.0-beta.39
 
-This is the first edition signed with a Developer ID and notarized by Apple. Automatic updates are signed from here on, and the app checks the signature before it installs one.
+This is the first edition signed with a Developer ID and notarized by Apple. Automatic updates are signed from here on, and the app checks the signature before it installs one. The app looks for a new version a minute after it opens and then once a day: it fetches the public update feed from rcs.ciru.ai, sending only its version number, and installs nothing until you choose Update. Set `CIRU_RCS_NO_AUTO_UPDATE_CHECK=1` to turn the daily look off; the update button still works.
 
 - **New Models view:** pick a model tile, choose the Macs under **Run on** (**On this Mac** when there is no cluster), pick a preset, optionally move **Context** to a shorter size, and press the one button (**Download & load** or **Load**). **Files** (**Files on your Macs** in a cluster) shows attached local folders and the copy each Mac holds.
 - **Context per load:** a load can ask for a shorter context than its preset's. A shorter context takes less memory, because the KV pool shrinks in the same proportion. For a longer context, choose a longer preset. Agents pass `context` (section 4), headless launches pass `--max-ctx` (section 2).
@@ -39,7 +48,7 @@ Whenever a model is running in Ciru RCS (via the GUI or headless CLI), it expose
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` (or `/healthz`) | Lightweight liveness check |
-| `GET` | `/status` (or `/v1/status`, `/rcs/status`) | Live engine telemetry. The app always fills in `model_id`, `preset`, the active `max_ctx`, `max_slots`, `world_size`, `active_requests`, `active_slots`, `waiting`, `supports_multimodal`, `dspark_active` and `draining`; the engine adds its own figures, such as `rss_gib` and `kv_pages_total`, and on several Macs `rdma_rails`, `rdma_topo`, `rdma_mtu` and `engram_mode` |
+| `GET` | `/status` (or `/v1/status`, `/rcs/status`) | Live engine telemetry. The app always fills in `model_id`, `preset`, the active `max_ctx`, `max_slots`, `world_size`, `active_requests`, `active_slots`, `waiting`, `supports_multimodal`, `dspark_active` and `draining`; the engine adds its own figures, such as `rss_gib` and `kv_pages_total`, and DeepSeek’s `engram_mode`, `non_bos_guard`, `non_bos_guard_active` and `non_bos_guard_experts`, plus `rdma_rails`, `rdma_topo` and `rdma_mtu` on several Macs |
 | `GET` | `/v1/models` | OpenAI model list (`"id": "main"` + active context metadata) |
 | `POST` | `/v1/chat/completions` | Chat completions (streaming SSE and non-streaming, tool calls, reasoning, vision `image_url`) |
 | `POST` | `/v1/messages` | Anthropic Messages API (streaming SSE and non-streaming, `tool_use`, `thinking` blocks) |
@@ -113,14 +122,16 @@ LAUNCH="/Applications/Ciru RCS.app/Contents/Resources/runtime/launch"
 | `--dist-world <W>` | No | `1` | Total number of Macs (`1`, `2`, or `4`, depending on model) |
 | `--dist-master <HOST:PORT>` | Multi-node | `""` | Bootstrap TCP address of Rank 0 (e.g. `10.0.0.1:29500`) |
 | `--dist-topo <PATH>` | No | `""` | Optional custom RDMA topology JSON path (normally auto-discovered) |
-| `--dspark-dir <PATH>` | No | `""` | Optional path to local DSpark drafter weights (for Kimi Edition) |
+| `--dspark-dir <PATH>` | No | `""` | Optional path to local companion drafter weights (DSpark / DFlash2 for Kimi Edition, GLM-5.4, Ergo, Qwen4, or Muse Glimmer; pass `0` to disable) |
 | `--shard-host-map <JSON>` | No | `""` | Optional JSON map for split-shard remote loading |
 | `--model-alias <NAME>` | No | `main` | Custom OpenAI served model ID alias (defaults to `main`) |
 | `--max-ctx <N>` | No | preset | Run with a shorter context than the preset's, in tokens: a multiple of `1024`, at least `32768` (or the preset's own size if that is smaller), and never above the preset's own. The app checks this; the headless launcher checks only that N is positive, so keep to the rule yourself. For a longer context choose a longer preset. Pass `--kv-pages` scaled by the same proportion (preset pages × N ÷ preset context, rounded up), as the app does; without it the KV pool keeps the preset's size |
 | `--kv-pages <N>` | No | preset | Override paged KV cache pool size (64 tokens/page; e.g. `4096` = 256K pool) |
 | `--max-slots <N>` | No | preset | Override maximum concurrent sequence slots |
+| `--chunk <N>` | No | preset | Override prefill chunk size in tokens (used automatically across multi-Mac runs so every participating Mac uses the same chunk size) |
 | `--lossless-prefill` | No | off | Run DeepSeek-V4.1-Flash prefill at full FP16/BF16 precision instead of INT8 (sets `RCS_PREFILL_INT8=0`; add `RCS_IDX_INT8=0` to turn off INT8 everywhere) |
 | `--vision` / `--no-vision` | No | auto (on for one Mac) | Explicitly turn multimodal vision on or off on vision-capable models such as DeepSeek-V4.1-Flash (overrides `RCS_VISION`; single-Mac runs only) |
+| `--non-bos-guard` / `--no-non-bos-guard` | No | auto (on for 1214) | Explicitly turn the DeepSeek-V4.1-Flash-1214 non-BOS MoE expert guard on or off (overrides `RCS_DSV41_NON_BOS_GUARD`; prevents occasional doubled words around line breaks on short prompts) |
 | `--max-request-body-mb <MB>` | No | `64` / `256` | Override HTTP request body ceiling in MiB (default 64 MiB text / 256 MiB multimodal; HTTP 413 if exceeded) |
 | `--model-spec <PATH>` | No | `""` | Path to a custom local model spec JSON (used automatically by **Add local…** so custom folders launch cleanly from read-only signed app bundles) |
 | `--cvq-dir <PATH>` | No | `""` | Path to packed Inkling-2 CVQ directory (`codebook256.u8` + `L{i}_{w13,w2}.{vq4,g4}`) |
@@ -149,6 +160,7 @@ Default download directory on macOS:
 | **Inkling-2-Mini** | `inkling-2-mini` | `balanced` 256K, 8 slots; `pure-quality` 256K, 8 slots; `long-context` 1M, 8 slots | 1 | 32 GB (`balanced`), 48 GB (`pure-quality`, `long-context`) | Both |
 | **Inkling-2-Mini CVQ** | `inkling-2-mini-cvq` | `cvq3-balanced` 256K, 8 slots; `cvq3-1m` 1M, 8 slots; `cvq4-balanced` 256K, 8 slots; `cvq4-1m` 1M, 8 slots | 1 | 32 GB (`cvq3-balanced`), 48 GB (`cvq3-1m`, `cvq4-1m`), 36 GB (`cvq4-balanced`) | Both |
 | **GLM-5.3-Flash CVQ** | `glm-5.3-flash-cvq` | `balanced` 256K, 8 slots; `long-context` 528K, 8 slots; `fast-chat` 256K, 8 slots | 1 | 256 GB | Both |
+| **GLM-5.4** | `glm-5.4` | `balanced` 256K, 8 slots; `reasoning` 256K, 8 slots; `long-context` 512K, 8 slots | 2, 4 | 448 GB each on 2 Macs; 224 GB each on 4 Macs | Both |
 | **Ling 3.2 Air** | `ling32-air-fp8` | `speed` 256K, 8 slots; `context` 256K, 8 slots; `swarm` 256K, 8 slots | 1 | 256 GB | Both |
 | **DeepSeek-V4.1-Flash-1214** | `deepseek-v4.1-flash-1214` | `balanced` 1M, 32 slots; `reasoning` 1M, 32 slots; `swarm` 1M, 128 slots | 1, 2, 4 | 448 GB; 224 GB each on 2 Macs; 128 GB each on 4 Macs | Both |
 | **DeepSeek-V4.1-Flash** | `deepseek-v4.1-flash-1017` | `balanced` 1M, 32 slots; `reasoning` 1M, 32 slots; `swarm` 1M, 128 slots | 1, 2, 4 | 448 GB; 224 GB each on 2 Macs; 128 GB each on 4 Macs | Both |
@@ -181,6 +193,7 @@ Interrupted model downloads retry automatically and resume partial transfers whe
 | **Inkling-2-Mini** | `thinkingmachines/Inkling-2-Mini` | 20.2 GB | — |
 | **Inkling-2-Mini CVQ** | `ciruai/M5-Ultra-256-CVQ-Inkling-2-Mini` | 22.3 GB | the Inkling-2-Mini weights, `thinkingmachines/Inkling-2-Mini` (20.2 GB), if not on the Mac yet |
 | **GLM-5.3-Flash CVQ** | `ciruai/M5-Ultra-256-CVQ-GLM-5.3-Flash` | 161.5 GB | — |
+| **GLM-5.4** | `zai-org/GLM-5.4` | 780.3 GB | nothing at first (uses built-in MTP drafting); once installed, **Files** offers **Install DSpark** for the optional DFlash2 drafter `Inferact/GLM-5.4-DFlash2` (3.8 GB) across all participating Macs |
 | **Ling 3.2 Air** | `inclusionAI/Ling-3.2-air` | 129.3 GB | — |
 | **DeepSeek-V4.1-Flash-1214** | `deepseek-ai/DeepSeek-V4.1-Flash-1214` | 510.3 GB | — |
 | **DeepSeek-V4.1-Flash** | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 510.3 GB | — |
@@ -203,7 +216,8 @@ Every file is pinned to a commit and verified by size and SHA-256; an interrupte
 Ciru RCS inspects unified memory and the macOS GPU memory limit at startup, so models run without swap thrashing or the system closing the engine:
 
 - **Inkling-2-Small CVQ** and **DeepSeek-V4.1-Flash-1214 CVQ** fit a single stock 256 GB M5 Ultra with no system settings changed. DeepSeek-V4.1-Flash-1214 CVQ also runs on 2 Macs with 128 GB or more each.
-- **DeepSeek-V4.1-Flash** (1214 and 1017) on 2 Macs with 256 GB or 4 Macs with 128 GB: the app picks the Engram storage that fits (see `RCS_ENGRAM_MODE` in section 5); on 2 Macs with 512 GB or 4 with 256 GB the full presets run unchanged.
+- **DeepSeek-V4.1-Flash** (1214 and 1017, including CVQ) reads Engram rows on demand from the SSD that holds each shard. Single-Mac status reports `mmap-local`, `mmap-remote` or `mmap-mixed`. For a cluster, `mmap-broadcast` means the owner reads rows and shares the results with the other Macs. macOS can cache recently read pages in reclaimable memory.
+- For borrowed weights, update Ciru RCS on every participating Mac and keep the lending Mac connected throughout inference. If the lender cannot serve Engram rows, loading fails. If a read fails after retries, reconnect the lender and reload the model. A local copy works offline.
 - **GLM-5.3-Flash** on one 256 GB Mac trims its working memory to stay below the default GPU memory limit and keeps speculative decoding on. On 512 GB Macs the full presets run unchanged.
 - Check `GET /status` (`max_ctx`, `max_slots`, `engram_mode`) after startup to see the exact active limits.
 
@@ -256,7 +270,7 @@ Ciru RCS inspects unified memory and the macOS GPU memory limit at startup, so m
 
 **From your own agent:** the app ships an agent skill and an MCP server that can do everything the window can (models, downloads, cluster, harnesses). See `agent/README.md` inside the app (`Ciru RCS.app/Contents/Resources/agent/`). The switch **Your agents can run this app** on the API view turns this off.
 
-- The MCP tools `load_model`, `download_and_run_model` and `place_model` take an optional `context`: a whole number of tokens, a multiple of 1,024, at least 32,768 (or the preset's own size if that is smaller), and at most the preset's own. Leave it out to keep the size a running model has. Naming the size the model already runs with changes nothing; another size for a running model needs `replace_running` on the two load tools. `place_model` also takes `vision`. The app API takes the same `context` on `POST /api/engine/start`, `POST /api/engine/download` and `POST /api/cluster/place`. Example: `{"model": "qwen4-35b-a3b-m5-ultra-w8", "preset": "balanced", "context": 131072}` loads Qwen4 W8 Balanced at 128K.
+- The MCP tools `load_model`, `download_and_run_model` and `place_model` take an optional `context`: a whole number of tokens, a multiple of 1,024, at least 32,768 (or the preset's own size if that is smaller), and at most the preset's own. Leave it out to keep the size a running model has. Naming the size the model already runs with changes nothing; another size for a running model needs `replace_running` on the two load tools. All three also take optional `vision` and `nonBosGuard` booleans (`POST /api/engine/start`, `POST /api/engine/download` and `POST /api/cluster/place` take the same fields). Example: `{"model": "qwen4-35b-a3b-m5-ultra-w8", "preset": "balanced", "context": 131072}` loads Qwen4 W8 Balanced at 128K.
 - `GET /api/state` shows what is running: `engine.context` is the context the model runs with, and `engine.contextAsked` is the size picked at load (`null` when the preset's own size was used).
 
 ---
@@ -283,10 +297,12 @@ Ciru RCS inspects unified memory and the macOS GPU memory limit at startup, so m
 | `RCS_CVQ_DIR` | `""` | Packed CVQ directory: Inkling-2-Mini CVQ's downloaded CVQ pack, or a packed CVQ folder attached with a local Inkling-2 or Qwen4 model (set automatically from `--cvq-dir`) |
 | `RCS_CVQ_MODE` | `""` | Active Inkling-2-Mini CVQ tier (`cvq3` or `cvq4`; set automatically from `--cvq-mode` or the preset) |
 | `RCS_ERGO_DSPARK_DIR` | auto | Path to the companion Ergo drafter weights (set automatically from `--dspark-dir`; the app finds an `Amazon-Ergo-DSpark-dd6ea892`, `Amazon-Ergo-DSpark` or `Ergo-dspark` folder beside the model or in its models folder, or a `dspark` folder inside the model folder) |
+| `RCS_GLM54_DRAFTER_DIR` | auto | Path to the optional GLM-5.4 DFlash2 drafter weights (`GLM-5.4-DFlash2` or `GLM-5.4-DFlash2-0d3d1fac`; set automatically from `--dspark-dir` when every participating Mac has the drafter installed; leave unset on all ranks to run built-in MTP drafting) |
+| `RCS_DSV41_NON_BOS_GUARD` | `auto` | Turn the DeepSeek-V4.1-Flash-1214 non-BOS MoE expert guard on (`1`/`true`/`on`) or off (`0`/`false`/`off`) without CLI flags (`--non-bos-guard` / `--no-non-bos-guard` takes precedence; auto enables it on 1214 models and leaves it off on 1017) |
 | `RCS_QWEN4_LOOP_ADAPTER` | auto | Optional path to the Qwen4 `loop_adapter_mlx.safetensors` file for deeper reasoning without reloading. A path you set wins; otherwise it is set from `--loop-adapter-dir` (the adapter the app downloads for Qwen4-35B-A3B M5 Ultra W8 and CVQ), or auto-detected if placed in the model folder or a sibling `Qwen4-35B-A3B-LoopAdapter-mlx-t3*` folder |
 | `RCS_QWEN4_XHIGH` | auto (`1` with adapter) | With the loop adapter, lets `reasoning_effort="xhigh"` use the deeper reasoning mode on Qwen4 |
 | `RCS_LOOP_GUARD` | `1` | Stops a reply that keeps repeating itself while thinking (`0` disables it everywhere, or pass `"loop_guard": false` per request) |
-| `RCS_ENGRAM_MODE` | `auto` | DeepSeek-V4.1-Flash multi-Mac Engram storage (`auto`, `fp8`, `q4`, or `mmap`). Set on Rank 0 (sent to all ranks). `auto` uses `fp8` with ≥360 GB per Mac on 2 Macs or ≥220 GB on 4 Macs, `q4` (kept in memory, no disk reads) with ≥290 GB on 2 Macs or ≥144 GB on 4 Macs, and `mmap` below that (including 2× 256 GB and 4× 128 GB Macs, so macOS does not close the engine). |
+| `RCS_ENGRAM_MODE` | `auto` | For DeepSeek-V4.1-Flash, `auto` and `mmap` use SSD-backed Engram at every RAM size. On multiple Macs, set `fp8` or `q4` on the coordinator to opt into RAM storage. Unset the legacy `RCS_ENGRAM_MMAP=0` override to restore the SSD default. |
 | `RCS_PREFILL_INT8` | `2` | DeepSeek-V4.1-Flash prefill precision for long prompts (`2` = INT8 MoE + FP8 projections, `1` = INT8 MoE only, `0` = full FP16 prefill). Decode, speculative verify and the KV cache already run at FP16/BF16. |
 | `RCS_IDX_INT8` | `1` | DeepSeek-V4.1-Flash Lightning Indexer prefill precision (`1` = INT8, `0` = FP16). Combine `RCS_PREFILL_INT8=0 RCS_IDX_INT8=0` for no INT8 anywhere. |
 | `RCS_VISION` | `auto` | Turn multimodal vision on (`1`/`true`/`on`) or off (`0`/`false`/`off`) on DeepSeek-V4.1-Flash without editing model files (CLI `--vision`/`--no-vision` takes precedence; single-Mac runs only). |
@@ -338,6 +354,18 @@ To turn vision on or off explicitly (precedence: CLI flag > `RCS_VISION` env > c
   ```
 
 When vision is off, `GET /rcs/status` reports `"supports_multimodal": false` and image requests return HTTP `400`.
+
+### Non-BOS Expert Guard (DeepSeek-V4.1-Flash-1214)
+
+On **DeepSeek-V4.1-Flash-1214** (`deepseek-v4.1-flash-1214` and `deepseek-v4.1-flash-cvq`), the BOS-sink expert guard is enabled by default to prevent occasional doubled words around line breaks on short prompts. **DeepSeek-V4.1-Flash (1017)** keeps the guard off by default.
+
+To turn the guard on or off explicitly (precedence: CLI flag > `RCS_DSV41_NON_BOS_GUARD` env > auto checkpoint detection):
+
+- **Mac GUI app:** use the **BOS Guard** switch (On / Off) on a DeepSeek-V4.1-Flash-1214 model before clicking **Load** / **Download & load**.
+- **App API / MCP:** pass `"nonBosGuard": false` (or `true`) to `launch`, `download`, or `cluster/place` (`POST /api/engine/start`, `POST /api/engine/download`, `POST /api/cluster/place`, `load_model`, `download_and_run_model`, or `place_model`).
+- **Headless CLI:** pass `--no-non-bos-guard` or `--non-bos-guard` to `runtime/launch` (or set `RCS_DSV41_NON_BOS_GUARD=0` / `RCS_DSV41_NON_BOS_GUARD=1`).
+
+Check `GET /rcs/status` for `non_bos_guard`, `non_bos_guard_active`, and `non_bos_guard_experts`.
 
 ---
 
