@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen4-35B-A3B on my machines and on Qwen Cloud</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A recorded latency test: the same prompts sent to an M5 Ultra, an AMD Ryzen AI Max+ 395 and Qwen Cloud at the same moment, with the logs.">
+<meta property="og:title" content="Qwen4-35B-A3B on my machines and on Qwen Cloud">
+<meta property="og:description" content="A recorded latency test with the same prompts on both sides, and the logs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ciru.ai/qwen-latency">
+<meta property="og:image" content="https://ciru.ai/qwen-latency/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/qwen-latency/ciru.png">
+<link rel="preload" href="/qwen-latency/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Grotesk;font-weight:400;src:url(/qwen-latency/fonts/space-grotesk-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:Grotesk;font-weight:500;src:url(/qwen-latency/fonts/space-grotesk-latin-500-normal.woff2);font-display:swap}
+@font-face{font-family:Grotesk;font-weight:600;src:url(/qwen-latency/fonts/space-grotesk-latin-600-normal.woff2);font-display:swap}
+:root{--desk:#0b0c0e;--well:#07080a;--line:rgba(255,255,255,.08);--ink:#eef0f2;--ink2:#b9bfc7;--ink3:#8d949e;--home:#a6f01a;--away:#a698ff;--lift:rgba(255,255,255,.07);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{font-size:clamp(15px,.35vw + 10.5px,19px)}
+body{background:var(--desk);color:var(--ink);font:400 1rem/1.5 Grotesk,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;touch-action:manipulation;padding:0}
+a{color:inherit;text-underline-offset:.2em;text-decoration-color:var(--ink3)}a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+time,td,.num{font-variant-numeric:tabular-nums}
+.home{--c:var(--home)}.away{--c:var(--away)}
+
+/* the recording */
+#player{background:var(--well);display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-width:0;min-height:0}
+#view{position:relative;min-height:0;min-width:0;display:grid;place-items:center;overflow:hidden}
+video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer}
+#view.real{display:block;overflow:auto;overscroll-behavior:contain}
+#view.real video{position:static;width:var(--w);height:var(--h);max-width:none;margin:0 auto}
+#big{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:var(--ink);color:#0b0c0e;display:grid;place-items:center;transition:transform .12s cubic-bezier(.2,.8,.2,1)}
+#big:active{transform:scale(.96)}#big svg{width:34px;height:34px;margin-left:5px}
+#big[hidden]{display:none}
+.bar{display:flex;align-items:center;gap:4px;padding:4px 10px;border-top:1px solid var(--line)}
+.bar button{height:44px;min-width:44px;padding:0 10px;border-radius:8px;color:var(--ink2);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center}
+.bar button:hover{color:var(--ink);background:var(--lift)}
+.bar button[aria-pressed=true]{color:#0b0c0e;background:var(--ink)}
+.bar svg{width:20px;height:20px}
+#now{font-size:14px;color:var(--ink2);white-space:nowrap;margin:0 6px}
+#seek{flex:1;min-width:40px;height:44px;position:relative;cursor:pointer;touch-action:none;border-radius:6px}
+#seek i{position:absolute;top:18px;height:8px;background:rgba(255,255,255,.17);border-radius:2px}
+#seek i.run{background:rgba(255,255,255,.34)}
+#seek b{position:absolute;left:0;top:18px;height:8px;width:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(0);border-radius:2px}
+#jumps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
+#jumps button{padding:9px 10px 11px;min-height:60px;border-left:1px solid var(--line);color:var(--ink2);font-size:13px;line-height:1.3;font-weight:500}
+#jumps button:first-child{border-left:0}
+#jumps time{display:block;color:var(--ink3);font-weight:400}
+#jumps button:hover{background:var(--lift);color:var(--ink)}
+#jumps button.on{background:var(--ink);color:#0b0c0e}#jumps button.on time{color:#4a4f57}
+
+/* the results */
+#read{min-width:0}
+.in{max-width:62rem;padding:1.6rem clamp(16px,2.4vw,44px) 3rem}
+.brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:500;color:var(--ink2);text-decoration:none;margin-bottom:1.3rem}
+.brand img{height:26px;width:auto}
+h1{font-size:2rem;line-height:1.15;font-weight:600;letter-spacing:-.022em;text-wrap:balance;margin-bottom:.9rem}
+.lead{color:var(--ink2);max-width:43rem}.lead b{color:var(--ink);font-weight:500}
+.lead ul{padding:0;list-style:none;margin-top:.7rem;display:grid;gap:.45rem}
+.key{color:var(--ink3);font-size:.87rem;margin-top:1.4rem}
+.part{padding-top:1.5rem;margin-top:1.5rem;border-top:1px solid var(--line)}
+.part h2{font-size:1.2rem;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+.part h2 button,.said button{display:grid;grid-template-columns:3.1rem minmax(0,1fr);width:100%;border-radius:6px}
+.part h2 time{color:var(--ink3);font-weight:400}
+.part h2 button:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.sub{color:var(--ink3);margin:.15rem 0 .8rem 3.1rem;font-size:.93rem}
+.track{position:relative;height:14px;margin-bottom:4px;background:rgba(255,255,255,.035)}
+.track i{position:absolute;top:0;bottom:0;background:var(--c)}
+.track .wait{opacity:.27}.track .write{box-shadow:inset 1px 0 var(--desk)}
+table{border-collapse:collapse;width:100%}
+.sum{margin-top:.5rem;font-size:.95rem}
+.sum td,.sum th{padding:.2rem 0 .2rem .8rem;text-align:right;font-weight:400;white-space:nowrap}
+.sum thead th{color:var(--ink3);font-size:.82rem}
+.sum tbody th{text-align:left;padding-left:0;color:var(--c);font-weight:500}
+.sum b{font-weight:600;font-size:1.12em}
+.said{list-style:none;padding:0;margin:.9rem 0 0}
+.said button{padding:.32rem 0;color:var(--ink2)}
+.said time{color:var(--ink3)}
+.said button:hover{color:var(--ink)}
+.said button.on{color:#0b0c0e;background:var(--ink)}.said button.on time{color:#4a4f57}
+.said button.on{box-shadow:-8px 0 var(--ink),8px 0 var(--ink)}
+details{margin-top:.7rem}
+summary{cursor:pointer;color:var(--ink3);font-size:.93rem;padding:.5rem 0;width:max-content}summary:hover{color:var(--ink)}
+.wide{overflow-x:auto}
+.log{font-size:.82rem;min-width:37rem}
+.log td,.log th{padding:.28rem 0 .28rem .5rem;text-align:right;white-space:nowrap;border-top:1px solid var(--line);color:var(--ink2);font-weight:400}
+.log thead td{color:var(--ink3);border:0}.log thead th{color:var(--c);font-weight:500;border:0}
+.log td:first-child{padding-left:0;text-align:left;color:var(--ink3)}
+.log thead th{text-align:center}
+#how h2{font-size:1.2rem;font-weight:600;margin-bottom:.7rem}
+#how dl{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.55rem 1rem;color:var(--ink2)}
+#how dt{color:var(--ink3)}#how dd{margin:0}
+.files{margin-top:1.4rem;display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}
+
+@media (min-width:1000px){
+ body{height:100dvh;overflow:hidden;display:grid;grid-template-columns:minmax(0,min(56vw,calc((100dvh - 114px)*.9096))) minmax(0,1fr)}
+ #player{height:100dvh;border-right:1px solid var(--line)}
+ #read{height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media (max-width:999px){
+ #player{position:sticky;top:0;z-index:2;grid-template-rows:auto auto auto;border-bottom:1px solid var(--line)}
+ #view{height:min(46dvh,110vw)}
+ #jumps{display:flex;overflow-x:auto;scrollbar-width:none}
+ #jumps button{flex:0 0 auto;min-height:54px;white-space:nowrap}
+ #vol{display:none!important}
+}
+@media (max-width:560px){
+ .sum{font-size:.88rem}.sum td,.sum th{padding-left:.4rem}.sum thead th{white-space:normal;line-height:1.2;vertical-align:bottom}
+ #how dl{grid-template-columns:1fr;gap:.1rem}#how dd{margin-bottom:.7rem}
+ .bar{padding:2px 4px;gap:0}.bar button{padding:0 8px}
+}
+:fullscreen#player{height:100dvh;width:100vw}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="player">
+ <div id="view">
+  <video id="v" playsinline preload="none" poster="/qwen-latency/poster.webp" width="1890" height="2078" aria-label="Screen recording of the test">
+   <track id="cc" kind="captions" srclang="en" label="English" src="/qwen-latency/captions.vtt">
+  </video>
+  <button id="big" aria-label="Play the recording"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5v17l14-8.5z"/></svg></button>
+ </div>
+ <div class="bar">
+  <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5v17l14-8.5z"/></svg></button>
+  <span id="now" class="num">0:00 / 5:17</span>
+  <div id="seek" role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0" aria-valuemax="317.6" aria-valuenow="0"><b></b></div>
+  <button id="vol" aria-pressed="false">Mute</button>
+  <button id="ccb" aria-pressed="false" aria-label="Captions">CC</button>
+  <button id="real" aria-pressed="false" title="Show the recording at its real size, to read the small text">100%</button>
+  <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+ </div>
+ <nav id="jumps" aria-label="Skip to a test"><button data-t="0" data-from="0.00" data-to="63.22"><time>0:00</time><span>Agent turns</span></button><button data-t="76.5" data-from="63.22" data-to="99.54"><time>1:16</time><span>Story</span></button><button data-t="108.5" data-from="99.54" data-to="119.97"><time>1:48</time><span>Dinosaurs</span></button><button data-t="137.7" data-from="119.97" data-to="171.00"><time>2:17</time><span>Dinosaurs, AMD</span></button><button data-t="188.15" data-from="171.00" data-to="207.15"><time>3:08</time><span>Web page, AMD</span></button><button data-t="216.15" data-from="207.15" data-to="222.44"><time>3:36</time><span>First read</span></button><button data-t="226.2" data-from="222.44" data-to="307.37"><time>3:46</time><span>Agent turns, high</span></button></nav>
+</div>
+<main id="read" tabindex="-1"><div class="in">
+<a class="brand" href="https://ciru.ai"><img src="/qwen-latency/ciru.png" alt="" width="27" height="26">Ciru</a>
+<h1>Qwen4-35B-A3B on my machines and on Qwen Cloud</h1>
+<div class="lead"><p>Seven tests. Each one starts on my machine and on Qwen Cloud at the same moment, with the same model and the same input.</p>
+<ul>
+<li><b>Coding agent, 100K context:</b> the M5 Ultra usually starts its reply after 0.24 s, Qwen Cloud after 1.18 s. All 10 turns took 25 s and 57 s.</li>
+<li><b>32K tokens of new code:</b> first token after 1.7 s and 3.0 s.</li>
+<li><b>Short prompts:</b> the M5 Ultra writes about twice as fast as Qwen Cloud. The AMD machine writes at about the same speed as Qwen Cloud and starts sooner. Qwen Cloud finished three of the four first, with shorter answers.</li>
+<li><b>Distance:</b> about 0.24 s of every Qwen Cloud reply is the round trip to Singapore. It is included in all times.</li>
+</ul></div>
+<p class="key">In the bars, faint is waiting and solid is writing. Both bars of a test share one clock. Select any time to jump to it in the recording.</p>
+<section class="part" id="part1">
+<h2><button data-t="0"><time>0:00</time><span>Agent turns, 100K context</span></button></h2>
+<p class="sub">M5 Ultra, W8 8-bit. Thinking low. A recorded coding session, 10 turns. Each turn sends the whole history again, as a coding agent does.</p>
+<div class="track home"><i class="wait" style="left:0.013%;width:10.767%"></i><i class="write" style="left:10.780%;width:0.357%"></i><i class="wait" style="left:11.139%;width:0.416%"></i><i class="write" style="left:11.555%;width:3.036%"></i><i class="wait" style="left:14.619%;width:0.461%"></i><i class="write" style="left:15.080%;width:1.143%"></i><i class="wait" style="left:16.224%;width:0.414%"></i><i class="write" style="left:16.638%;width:1.475%"></i><i class="wait" style="left:18.115%;width:0.397%"></i><i class="write" style="left:18.512%;width:6.712%"></i><i class="wait" style="left:25.256%;width:0.247%"></i><i class="write" style="left:25.503%;width:5.118%"></i><i class="wait" style="left:30.652%;width:0.285%"></i><i class="write" style="left:30.937%;width:7.048%"></i><i class="wait" style="left:38.015%;width:0.253%"></i><i class="write" style="left:38.267%;width:1.850%"></i><i class="wait" style="left:40.118%;width:0.461%"></i><i class="write" style="left:40.580%;width:1.167%"></i><i class="wait" style="left:41.777%;width:0.543%"></i><i class="write" style="left:42.320%;width:2.381%"></i></div><div class="track away"><i class="wait" style="left:0.006%;width:12.738%"></i><i class="write" style="left:12.743%;width:1.010%"></i><i class="wait" style="left:13.766%;width:1.814%"></i><i class="write" style="left:15.580%;width:6.286%"></i><i class="wait" style="left:21.880%;width:2.027%"></i><i class="write" style="left:23.907%;width:3.853%"></i><i class="wait" style="left:27.774%;width:1.951%"></i><i class="write" style="left:29.725%;width:4.887%"></i><i class="wait" style="left:34.627%;width:2.106%"></i><i class="write" style="left:36.733%;width:14.809%"></i><i class="wait" style="left:51.607%;width:1.615%"></i><i class="write" style="left:53.221%;width:11.627%"></i><i class="wait" style="left:64.856%;width:2.773%"></i><i class="write" style="left:67.629%;width:18.301%"></i><i class="wait" style="left:85.948%;width:2.904%"></i><i class="write" style="left:88.852%;width:3.066%"></i><i class="wait" style="left:91.931%;width:1.863%"></i><i class="write" style="left:93.794%;width:2.366%"></i><i class="wait" style="left:96.174%;width:2.309%"></i><i class="write" style="left:98.483%;width:1.517%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token, typical</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">M5 Ultra</th><td><b>0.24 s</b></td><td>25.4 s</td><td>3,833</td><td>222</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>1.18 s</b></td><td>56.9 s</td><td>4,448</td><td>115</td></tr></tbody></table>
+<ol class="said" aria-label="What is said"><li><button data-t="0.5"><time>0:00</time><span>Hello, we&#x27;re going to start the test now.</span></button></li><li><button data-t="11.3"><time>0:11</time><span>We are doing W8, 8-bit Qwen4, from my M5. It&#x27;s a 512 GB edition.</span></button></li><li><button data-t="21.4"><time>0:21</time><span>It&#x27;s running in less than 96 GB, but it has a million context, so it gets a little close. We could do it in 256K context, and it would fit easily in 96.</span></button></li><li><button data-t="31.9"><time>0:31</time><span>You can see the speed and the latency difference from each here.</span></button></li><li><button data-t="37.2"><time>0:37</time><span>I could run the BF16, but there really shouldn&#x27;t be any accuracy difference between the 8-bit that I&#x27;m running and the BF16 that you may be running on your server.</span></button></li><li><button data-t="49.7"><time>0:49</time><span>Let&#x27;s see, it&#x27;s coming through the Singapore subscription plan.</span></button></li></ol>
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">M5 Ultra</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td>Turn</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td>1</td><td>6.13</td><td>6.33</td><td>101,177</td><td>0</td><td>65</td><td>7.25</td><td>7.83</td><td>101,187</td><td>0</td><td>93</td></tr><tr><td>2</td><td>0.24</td><td>1.97</td><td>101,903</td><td>101,120</td><td>438</td><td>1.03</td><td>4.61</td><td>101,913</td><td>101,120</td><td>423</td></tr><tr><td>3</td><td>0.26</td><td>0.91</td><td>102,517</td><td>101,888</td><td>279</td><td>1.15</td><td>3.35</td><td>102,527</td><td>101,888</td><td>309</td></tr><tr><td>4</td><td>0.24</td><td>1.08</td><td>103,097</td><td>102,464</td><td>301</td><td>1.11</td><td>3.89</td><td>103,107</td><td>102,400</td><td>299</td></tr><tr><td>5</td><td>0.23</td><td>4.05</td><td>103,695</td><td>103,040</td><td>780</td><td>1.20</td><td>9.63</td><td>103,706</td><td>102,912</td><td>835</td></tr><tr><td>6</td><td>0.14</td><td>3.05</td><td>104,764</td><td>103,680</td><td>564</td><td>0.92</td><td>7.54</td><td>104,776</td><td>103,680</td><td>835</td></tr><tr><td>7</td><td>0.16</td><td>4.17</td><td>106,079</td><td>104,704</td><td>881</td><td>1.58</td><td>12.00</td><td>106,092</td><td>104,704</td><td>1,203</td></tr><tr><td>8</td><td>0.14</td><td>1.20</td><td>107,117</td><td>106,048</td><td>203</td><td>1.65</td><td>3.40</td><td>107,131</td><td>105,984</td><td>225</td></tr><tr><td>9</td><td>0.26</td><td>0.93</td><td>107,968</td><td>107,072</td><td>96</td><td>1.06</td><td>2.41</td><td>107,983</td><td>107,008</td><td>119</td></tr><tr><td>10</td><td>0.31</td><td>1.66</td><td>108,837</td><td>107,968</td><td>226</td><td>1.31</td><td>2.18</td><td>108,852</td><td>107,776</td><td>107</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part2">
+<h2><button data-t="76.5"><time>1:16</time><span>“hey can you tell me a story about how much we love qwen? at least 2 pages”</span></button></h2>
+<p class="sub">M5 Ultra, W8 8-bit. Thinking low.</p>
+<div class="track home"><i class="wait" style="left:0.001%;width:0.240%"></i><i class="write" style="left:0.241%;width:37.030%"></i></div><div class="track away"><i class="wait" style="left:0.000%;width:2.608%"></i><i class="write" style="left:2.608%;width:97.392%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">M5 Ultra</th><td><b>0.05 s</b></td><td>8.21 s</td><td>1,505</td><td>184</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>0.57 s</b></td><td>22.0 s</td><td>2,057</td><td>96</td></tr></tbody></table>
+<ol class="said" aria-label="What is said"><li><button data-t="80.7"><time>1:20</time><span>Now, some of the latency is probably from being from Singapore, but...</span></button></li><li><button data-t="86.5"><time>1:26</time><span>Here&#x27;s your comparison.</span></button></li></ol>
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">M5 Ultra</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td></td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td></td><td>0.05</td><td>8.21</td><td>42</td><td>0</td><td>1,505</td><td>0.57</td><td>22.04</td><td>42</td><td>0</td><td>2,057</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part3">
+<h2><button data-t="108.5"><time>1:48</time><span>“convince me dinosaurs never existed”</span></button></h2>
+<p class="sub">M5 Ultra, W8 8-bit. Thinking high.</p>
+<div class="track home"><i class="wait" style="left:0.002%;width:0.431%"></i><i class="write" style="left:0.433%;width:99.567%"></i></div><div class="track away"><i class="wait" style="left:0.001%;width:5.187%"></i><i class="write" style="left:5.187%;width:83.398%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">M5 Ultra</th><td><b>0.05 s</b></td><td>10.5 s</td><td>1,949</td><td>187</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>0.54 s</b></td><td>9.28 s</td><td>791</td><td>90</td></tr></tbody></table>
+
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">M5 Ultra</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td></td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td></td><td>0.05</td><td>10.47</td><td>28</td><td>0</td><td>1,949</td><td>0.54</td><td>9.28</td><td>28</td><td>0</td><td>791</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part4">
+<h2><button data-t="137.7"><time>2:17</time><span>“convince me dinosaurs never existed”</span></button></h2>
+<p class="sub">AMD, CROWN 7/8-bit. Thinking high.</p>
+<div class="track home"><i class="wait" style="left:0.000%;width:0.477%"></i><i class="write" style="left:0.478%;width:99.522%"></i></div><div class="track away"><i class="wait" style="left:0.000%;width:1.783%"></i><i class="write" style="left:1.783%;width:96.562%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">AMD</th><td><b>0.15 s</b></td><td>32.3 s</td><td>2,564</td><td>80</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>0.58 s</b></td><td>31.8 s</td><td>2,254</td><td>72</td></tr></tbody></table>
+<ol class="said" aria-label="What is said"><li><button data-t="126.5"><time>2:06</time><span>All right, let&#x27;s see if we can load it on AMD.</span></button></li><li><button data-t="142.8"><time>2:22</time><span>This is a smaller quant, 4-bit. Actually, no, we&#x27;re using my 7/8-bit.</span></button></li><li><button data-t="147.9"><time>2:27</time><span>This is equivalent to Unsloth&#x27;s Q8_K_XL, so very high fidelity. Obviously not as much as BF16, if you&#x27;re running BF16, but this is a very high fidelity edition.</span></button></li><li><button data-t="170.8"><time>2:50</time><span>I would test it on NVIDIA, but right now my wife&#x27;s playing games, so I can&#x27;t test it on that one right now.</span></button></li></ol>
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">AMD</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td></td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td></td><td>0.15</td><td>32.30</td><td>28</td><td>0</td><td>2,564</td><td>0.58</td><td>31.77</td><td>28</td><td>0</td><td>2,254</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part5">
+<h2><button data-t="188.15"><time>3:08</time><span>“write me a nice webpage”</span></button></h2>
+<p class="sub">AMD, CROWN 7/8-bit. Thinking high.</p>
+<div class="track home"><i class="wait" style="left:0.001%;width:0.465%"></i><i class="write" style="left:0.466%;width:99.534%"></i></div><div class="track away"><i class="wait" style="left:0.000%;width:3.166%"></i><i class="write" style="left:3.166%;width:90.535%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">AMD</th><td><b>0.08 s</b></td><td>18.0 s</td><td>2,241</td><td>125</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>0.57 s</b></td><td>16.9 s</td><td>2,093</td><td>128</td></tr></tbody></table>
+
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">AMD</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td></td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td></td><td>0.08</td><td>18.00</td><td>27</td><td>0</td><td>2,241</td><td>0.57</td><td>16.87</td><td>27</td><td>0</td><td>2,093</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part6">
+<h2><button data-t="216.15"><time>3:36</time><span>First read, 32K tokens of new code</span></button></h2>
+<p class="sub">M5 Ultra, W8 8-bit. Thinking high. One long prompt that neither side has seen before.</p>
+<div class="track home"><i class="wait" style="left:0.041%;width:31.308%"></i><i class="write" style="left:31.349%;width:35.743%"></i></div><div class="track away"><i class="wait" style="left:0.061%;width:56.911%"></i><i class="write" style="left:56.972%;width:43.028%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">M5 Ultra</th><td><b>1.66 s</b></td><td>3.55 s</td><td>399</td><td>210</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>3.01 s</b></td><td>5.29 s</td><td>261</td><td>114</td></tr></tbody></table>
+<ol class="said" aria-label="What is said"><li><button data-t="208.7"><time>3:28</time><span>All right.</span></button></li></ol>
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">M5 Ultra</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td></td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td></td><td>1.66</td><td>3.55</td><td>31,426</td><td>0</td><td>399</td><td>3.01</td><td>5.29</td><td>31,426</td><td>0</td><td>261</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="part7">
+<h2><button data-t="226.2"><time>3:46</time><span>Agent turns, 100K context, more thinking</span></button></h2>
+<p class="sub">M5 Ultra, W8 8-bit. Thinking high. The same recorded session with thinking set to high.</p>
+<div class="track home"><i class="wait" style="left:0.006%;width:7.628%"></i><i class="write" style="left:7.634%;width:0.235%"></i><i class="wait" style="left:7.869%;width:0.303%"></i><i class="write" style="left:8.172%;width:2.193%"></i><i class="wait" style="left:10.366%;width:0.330%"></i><i class="write" style="left:10.696%;width:1.070%"></i><i class="wait" style="left:11.766%;width:0.306%"></i><i class="write" style="left:12.073%;width:1.256%"></i><i class="wait" style="left:13.349%;width:0.295%"></i><i class="write" style="left:13.643%;width:5.783%"></i><i class="wait" style="left:19.427%;width:0.178%"></i><i class="write" style="left:19.605%;width:8.776%"></i><i class="wait" style="left:28.383%;width:0.223%"></i><i class="write" style="left:28.606%;width:4.057%"></i><i class="wait" style="left:32.664%;width:0.178%"></i><i class="write" style="left:32.843%;width:3.012%"></i><i class="wait" style="left:35.856%;width:0.342%"></i><i class="write" style="left:36.198%;width:0.832%"></i><i class="wait" style="left:37.052%;width:0.389%"></i><i class="write" style="left:37.441%;width:1.515%"></i></div><div class="track away"><i class="wait" style="left:0.003%;width:8.554%"></i><i class="write" style="left:8.557%;width:3.901%"></i><i class="wait" style="left:12.518%;width:1.484%"></i><i class="write" style="left:14.003%;width:4.384%"></i><i class="wait" style="left:18.397%;width:1.372%"></i><i class="write" style="left:19.768%;width:3.052%"></i><i class="wait" style="left:22.829%;width:1.312%"></i><i class="write" style="left:24.141%;width:4.417%"></i><i class="wait" style="left:28.567%;width:1.348%"></i><i class="write" style="left:29.915%;width:24.440%"></i><i class="wait" style="left:54.365%;width:1.155%"></i><i class="write" style="left:55.520%;width:10.999%"></i><i class="wait" style="left:66.528%;width:1.494%"></i><i class="write" style="left:68.022%;width:17.415%"></i><i class="wait" style="left:85.446%;width:1.394%"></i><i class="write" style="left:86.840%;width:3.960%"></i><i class="wait" style="left:90.810%;width:1.284%"></i><i class="write" style="left:92.094%;width:2.477%"></i><i class="wait" style="left:94.581%;width:1.426%"></i><i class="write" style="left:96.007%;width:3.993%"></i></div>
+<table class="sum"><thead><tr><td></td><th scope="col">First token, typical</th><th scope="col">Finished</th><th scope="col">Tokens written</th><th scope="col">Tokens per second</th></tr></thead><tbody>
+<tr class="home"><th scope="row">M5 Ultra</th><td><b>0.24 s</b></td><td>31.2 s</td><td>5,121</td><td>222</td></tr><tr class="away"><th scope="row">Qwen Cloud</th><td><b>1.11 s</b></td><td>80.2 s</td><td>6,197</td><td>98</td></tr></tbody></table>
+<ol class="said" aria-label="What is said"><li><button data-t="228.4"><time>3:48</time><span>Doing some first read, long answer, and agent turns tests now. This is the agent turn test.</span></button></li><li><button data-t="254.1"><time>4:14</time><span>So it should go through 10 turns each. I&#x27;ll send you the logs when it&#x27;s done.</span></button></li><li><button data-t="260.6"><time>4:20</time><span>So, M5 is done.</span></button></li><li><button data-t="264.8"><time>4:24</time><span>This is the 8-bit model. Of course, if we do the 4-bit model, it&#x27;ll be even faster on the M5, but we&#x27;re not going to do that. We don&#x27;t need to.</span></button></li><li><button data-t="282.0"><time>4:42</time><span>Let&#x27;s see, turn 7 of 10.</span></button></li><li><button data-t="309.7"><time>5:09</time><span>All right, finished.</span></button></li><li><button data-t="311.8"><time>5:11</time><span>Coding job, I already did. Okay, great. That&#x27;s the test. Thank you. Let me know if you need anything else.</span></button></li></ol>
+<details><summary>Log</summary><div class="wide"><table class="log"><thead><tr><td></td><th colspan="5" class="home">M5 Ultra</th><th colspan="5" class="away">Qwen Cloud</th></tr>
+<tr><td>Turn</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td><td>First token, s</td><td>Total, s</td><td>Prompt</td><td>Cached</td><td>Written</td></tr></thead><tbody><tr><td>1</td><td>6.12</td><td>6.30</td><td>101,179</td><td>0</td><td>56</td><td>6.86</td><td>9.99</td><td>101,189</td><td>0</td><td>412</td></tr><tr><td>2</td><td>0.24</td><td>2.00</td><td>101,905</td><td>101,120</td><td>484</td><td>1.19</td><td>4.70</td><td>101,915</td><td>101,120</td><td>449</td></tr><tr><td>3</td><td>0.26</td><td>1.12</td><td>102,519</td><td>101,888</td><td>295</td><td>1.10</td><td>3.55</td><td>102,529</td><td>101,888</td><td>300</td></tr><tr><td>4</td><td>0.25</td><td>1.25</td><td>103,099</td><td>102,464</td><td>348</td><td>1.05</td><td>4.59</td><td>103,109</td><td>102,400</td><td>446</td></tr><tr><td>5</td><td>0.24</td><td>4.87</td><td>103,697</td><td>103,040</td><td>1,075</td><td>1.08</td><td>20.67</td><td>103,708</td><td>102,912</td><td>1,630</td></tr><tr><td>6</td><td>0.14</td><td>7.18</td><td>104,766</td><td>103,680</td><td>1,377</td><td>0.93</td><td>9.74</td><td>104,778</td><td>103,680</td><td>902</td></tr><tr><td>7</td><td>0.18</td><td>3.43</td><td>106,081</td><td>104,704</td><td>670</td><td>1.20</td><td>15.16</td><td>106,094</td><td>104,704</td><td>1,352</td></tr><tr><td>8</td><td>0.14</td><td>2.56</td><td>107,119</td><td>106,048</td><td>487</td><td>1.12</td><td>4.29</td><td>107,133</td><td>105,984</td><td>244</td></tr><tr><td>9</td><td>0.27</td><td>0.94</td><td>107,970</td><td>107,072</td><td>92</td><td>1.03</td><td>3.02</td><td>107,985</td><td>107,008</td><td>175</td></tr><tr><td>10</td><td>0.31</td><td>1.53</td><td>108,839</td><td>107,968</td><td>237</td><td>1.14</td><td>4.34</td><td>108,854</td><td>107,776</td><td>287</td></tr></tbody></table></div></details>
+</section>
+<section class="part" id="how"><h2>How it was measured</h2>
+<dl>
+<dt>Qwen Cloud</dt><dd>qwen4-35b-a3b on the Token Plan, Singapore. I don't know which precision it is served in.</dd>
+<dt>M5 Ultra</dt><dd>Mac Studio, 80-core GPU, 512 GB. My 8-bit build (W8) on Ciru RCS, with speculative decoding. It uses about 86 GB with a 1M context window.</dd>
+<dt>AMD</dt><dd>Ryzen AI Max+ 395, 128 GB. My 7/8-bit build (CROWN).</dd>
+<dt>Settings</dt><dd>Temperature 1.0, top-p 0.95, top-k 20 and the same thinking level on both sides. One request at a time.</dd>
+<dt>Times</dt><dd>First token runs from sending the request to the first token of any kind, thinking included, on a connection that is already open. The network takes 235 to 270 ms to Singapore and 2 ms to my machines, and is included.</dd>
+<dt>Typical</dt><dd>The median of the 10 turns. The first turn is slower on both sides, because nothing is cached yet.</dd>
+<dt>Finished</dt><dd>Each side writes its own answer, so lengths differ. Read this number together with the tokens written.</dd>
+</dl>
+<p class="files"><a href="/qwen-latency/logs/requests.csv" download="qwen-latency-requests.csv">Log of every request (CSV)</a><a href="/qwen-latency/logs/runs.json" download="qwen-latency-runs.json">Full logs (JSON)</a><a href="/qwen-latency/qwen-latency.mp4" download="qwen-latency.mp4">Recording (38 MB)</a></p>
+</section>
+</div></main>
+<script src="/qwen-latency/hls-1.7.5.min.js" defer></script>
+<script>
+addEventListener('DOMContentLoaded',()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],v=$('#v'),view=$('#view'),LEN=317.6,PLAY='<path d="M6 3.5v17l14-8.5z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+const src='/qwen-latency/v1/stream.m3u8',mp4='/qwen-latency/qwen-latency.mp4';let want=null,ready=false;
+const plain=()=>{v.src=mp4;v.load()};
+if(window.Hls&&Hls.isSupported()){const h=new Hls({maxBufferLength:20,backBufferLength:60,autoStartLoad:false});h.loadSource(src);h.attachMedia(v);let once=0;
+ h.on(Hls.Events.ERROR,(_,d)=>{if(!d.fatal)return;if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!once++)return h.recoverMediaError();const t=v.currentTime,p=!v.paused;h.destroy();plain();v.addEventListener('loadedmetadata',()=>{v.currentTime=want??t;if(p||want!==null)v.play()},{once:true})});
+ v.startLoad=t=>{if(!ready){ready=true;h.startLoad(t)}}}
+else{v.src=v.canPlayType('application/vnd.apple.mpegurl')?src:mp4;v.startLoad=()=>{ready=true}}
+const go=t=>{want=t;v.startLoad(t);$('#big').hidden=true;const set=()=>{v.currentTime=t;want=null};v.readyState>0?set():v.addEventListener('loadedmetadata',set,{once:true});v.play().catch(()=>{});paint(t)};
+const toggle=()=>{if(!ready)return go(want??0);v.paused?v.play().catch(()=>{}):v.pause()};
+const clock=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
+const seek=$('#seek'),fill=seek.querySelector('b'),jumps=$$('#jumps button'),lines=$$('.said button');
+jumps.forEach(b=>{const a=+b.dataset.from,z=+b.dataset.to,s=+b.dataset.t+(+b.dataset.t?1:6.3);for(const[x,y,c]of[[a,s,''],[s,z,'run']]){const i=document.createElement('i');i.className=c;i.style.cssText=`left:${x/LEN*100}%;width:calc(${(y-x)/LEN*100}% - 2px)`;seek.insertBefore(i,fill)}});
+let part=-1,line=-1;
+function paint(t){t=t??want??v.currentTime;fill.style.transform=`scaleX(${Math.min(t/LEN,1)})`;fill.style.borderRadius=0;$('#now').textContent=`${clock(t)} / 5:17`;seek.setAttribute('aria-valuenow',t.toFixed(1));seek.setAttribute('aria-valuetext',clock(t));
+ let p=jumps.findIndex(b=>t<+b.dataset.to);if(p<0)p=jumps.length-1;if(p+1<jumps.length&&t>=+jumps[p+1].dataset.t)p++;if(!ready)p=-1;
+ if(p!==part){jumps.forEach((b,i)=>{b.classList.toggle('on',i===p);i===p?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});part=p;const b=jumps[p],n=$('#jumps');if(b&&n.scrollWidth>n.clientWidth)n.scrollTo({left:b.offsetLeft-20,behavior:'smooth'})}
+ let l=-1;lines.forEach((b,i)=>{const s=+b.dataset.t;if(ready&&s<=t+.05&&t<s+Math.max(3,b.lastChild.textContent.length/12))l=i});
+ if(l!==line){lines.forEach((b,i)=>b.classList.toggle('on',i===l));line=l}}
+const tick=()=>{paint();if(!v.paused)requestAnimationFrame(tick)};
+v.addEventListener('play',()=>{$('#play').firstChild.innerHTML=PAUSE;$('#play').setAttribute('aria-label','Pause');$('#big').hidden=true;tick()});
+v.addEventListener('pause',()=>{$('#play').firstChild.innerHTML=PLAY;$('#play').setAttribute('aria-label','Play');paint()});
+v.addEventListener('seeked',()=>paint());
+$('#big').onclick=$('#play').onclick=v.onclick=toggle;
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;go(+b.dataset.t);
+ if(b.parentNode.id==='jumps'){const s=$('#part'+(jumps.indexOf(b)+1)),r=$('#read');if(innerWidth>=1000)r.scrollTo({top:s.offsetTop-r.offsetTop,behavior:'smooth'});else scrollTo({top:s.getBoundingClientRect().top+scrollY-$('#player').offsetHeight,behavior:'smooth'})}});
+const at=e=>{const r=seek.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(LEN-.1)};let drag=false;
+seek.onpointerdown=e=>{drag=true;seek.setPointerCapture(e.pointerId);paint(at(e))};seek.onpointermove=e=>{if(drag)paint(at(e))};seek.onpointerup=e=>{if(drag){drag=false;go(at(e))}};seek.onpointercancel=()=>{drag=false;paint()};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const el=document.activeElement;
+ if(e.key===' '&&!el.closest('button,summary,a')){e.preventDefault();toggle()}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(el===view||el.closest('.wide'))return;e.preventDefault();go(Math.max(0,Math.min(LEN-.1,v.currentTime+(e.key==='ArrowLeft'?-5:5))))}});
+const press=(b,on)=>b.setAttribute('aria-pressed',on);
+$('#vol').onclick=e=>{v.muted=!v.muted;press(e.currentTarget,v.muted)};
+$('#cc').track.mode='hidden';$('#ccb').onclick=e=>{const t=$('#cc').track,on=t.mode!=='showing';t.mode=on?'showing':'hidden';press(e.currentTarget,on)};
+$('#real').onclick=e=>{const on=view.classList.toggle('real'),d=devicePixelRatio||1;view.style.setProperty('--w',1890/d+'px');view.style.setProperty('--h',2078/d+'px');view.tabIndex=on?0:-1;press(e.currentTarget,on)};
+$('#full').onclick=()=>{const p=$('#player');if(document.fullscreenElement)document.exitFullscreen();else if(p.requestFullscreen)p.requestFullscreen();else if(v.webkitEnterFullscreen){v.startLoad(0);v.webkitEnterFullscreen()}};
+paint(0)});
+</script>
+</body>
+</html>

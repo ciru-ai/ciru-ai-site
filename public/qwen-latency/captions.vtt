@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:03.654
+Hello, we're going to start the test now.
+
+00:00:11.300 --> 00:00:16.223
+We are doing W8, 8-bit Qwen4, from my M5. It's a 512 GB edition.
+
+00:00:21.400 --> 00:00:31.900
+It's running in less than 96 GB, but it has a million context, so it gets a little close. We could do it in 256K context, and it would fit easily in 96.
+
+00:00:31.900 --> 00:00:36.823
+You can see the speed and the latency difference from each here.
+
+00:00:37.200 --> 00:00:49.700
+I could run the BF16, but there really shouldn't be any accuracy difference between the 8-bit that I'm running and the BF16 that you may be running on your server.
+
+00:00:49.700 --> 00:00:54.546
+Let's see, it's coming through the Singapore subscription plan.
+
+00:01:20.700 --> 00:01:26.085
+Now, some of the latency is probably from being from Singapore, but...
+
+00:01:26.500 --> 00:01:29.000
+Here's your comparison.
+
+00:02:06.500 --> 00:02:10.038
+All right, let's see if we can load it on AMD.
+
+00:02:22.800 --> 00:02:27.900
+This is a smaller quant, 4-bit. Actually, no, we're using my 7/8-bit.
+
+00:02:27.900 --> 00:02:40.208
+This is equivalent to Unsloth's Q8_K_XL, so very high fidelity. Obviously not as much as BF16, if you're running BF16, but this is a very high fidelity edition.
+
+00:02:50.800 --> 00:02:59.031
+I would test it on NVIDIA, but right now my wife's playing games, so I can't test it on that one right now.
+
+00:03:28.700 --> 00:03:31.200
+All right.
+
+00:03:48.400 --> 00:03:55.400
+Doing some first read, long answer, and agent turns tests now. This is the agent turn test.
+
+00:04:14.100 --> 00:04:20.023
+So it should go through 10 turns each. I'll send you the logs when it's done.
+
+00:04:20.600 --> 00:04:23.100
+So, M5 is done.
+
+00:04:24.800 --> 00:04:35.800
+This is the 8-bit model. Of course, if we do the 4-bit model, it'll be even faster on the M5, but we're not going to do that. We don't need to.
+
+00:04:42.000 --> 00:04:44.500
+Let's see, turn 7 of 10.
+
+00:05:09.700 --> 00:05:11.800
+All right, finished.
+
+00:05:11.800 --> 00:05:17.600
+Coding job, I already did. Okay, great. That's the test. Thank you. Let me know if you need anything else.
