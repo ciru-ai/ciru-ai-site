@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8">
+  <base href="/lifeline/tour/">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8f3">
+  <meta name="description" content="Explore Lifeline’s map, try a sample checklist, and save your packing list.">
+  <title>App tour · Lifeline</title>
+  <link rel="icon" href="../assets/brand/lifeline-symbol.png">
+  <link rel="stylesheet" href="tour.css">
+  <script src="tour.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to walkthrough</a>
+  <header class="site-header"><div class="shell header-inner">
+    <div class="identity"><a href="../" aria-label="Lifeline homepage"><img src="../assets/brand/lifeline-purple.png" alt="Lifeline" width="396" height="177"></a><h1>App tour</h1></div>
+    <a class="return" href="../">Back to Lifeline</a>
+  </div></header>
+  <main id="main" class="shell">
+    <noscript><p>The tour needs JavaScript. <a href="../">Explore Lifeline’s overview.</a></p></noscript>
+    <div class="guide" hidden>
+      <nav aria-label="Walkthrough steps" class="progress"><ol>
+        <li><button type="button" data-go="0"><span class="step-number">1</span> Discover</button></li>
+        <li><button type="button" data-go="1"><span class="step-number">2</span> Supplies</button></li>
+        <li><button type="button" data-go="2"><span class="step-number">3</span> Delivery</button></li>
+      </ol></nav>
+      <section class="stage" data-page="0" aria-labelledby="discover-title">
+        <figure class="art map-art">
+          <img src="../assets/brand/map-phone.webp" alt="Original Lifeline Android phone showing homes on a map of Nairobi" width="552" height="1051" fetchpriority="high">
+          <figcaption>Original app · Map View</figcaption>
+        </figure>
+        <div class="content">
+          <h2 id="discover-title" tabindex="-1">Find a home <em>near you.</em></h2>
+          <p>On Lifeline’s map, pin colours show what verified homes need most.</p>
+          <ul class="legend" aria-label="Map legend"><li><i class="dot urgent"></i>Very urgent</li><li><i class="dot minimal"></i>Minimal</li><li><i class="dot normal"></i>Normal</li></ul>
+          <button class="primary" data-go="1" type="button">Try the checklist</button>
+        </div>
+      </section>
+      <section class="stage" data-page="1" aria-labelledby="choose-title" hidden>
+        <figure class="art supplies-art"><img src="../assets/editorial/care-supplies.webp" width="1250" height="833" alt="Exercise books, towels and soap being packed in a box"></figure>
+        <div class="content">
+          <h2 id="choose-title" tabindex="-1">Choose your <em>supplies.</em></h2>
+          <p>Pick items from this sample checklist.</p>
+          <div id="supply-list"></div>
+          <p class="count" id="selection-status" aria-live="polite"></p>
+          <div class="actions"><button class="primary" id="to-delivery" type="button" data-go="2">Plan delivery</button><button class="quiet" data-go="0" type="button">Back</button></div>
+        </div>
+      </section>
+      <section class="stage" data-page="2" aria-labelledby="delivery-title" hidden>
+        <figure class="art calendar-art">
+          <div class="calendar-sheet"><img src="../assets/brand/visit-calendar.webp" width="765" height="377" alt="Lifeline’s original calendar with visiting days and available time slots"></div>
+          <figcaption>Original visit calendar · October 2018</figcaption>
+        </figure>
+        <form class="content" id="delivery-form">
+          <h2 id="delivery-title" tabindex="-1">Plan your <em>delivery.</em></h2>
+          <p>Homes approve visits and drop-offs. Your practice choices stay on this device.</p>
+          <fieldset><legend>Delivery method</legend>
+            <div class="radios"><label><input type="radio" name="delivery" value="Visit" checked> Bring on a visit</label><label><input type="radio" name="delivery" value="Drop-off"> Drop-off only</label></div>
+          </fieldset>
+          <fieldset id="visit-types"><legend>Who’s visiting?</legend>
+            <div class="radios"><label><input type="radio" name="visit" value="Individual" checked> Individual</label><label><input type="radio" name="visit" value="Group"> Group</label><label><input type="radio" name="visit" value="Company"> Company (CSR)</label></div>
+          </fieldset>
+          <p class="safety" id="visit-reminder">Bring ID, stay with staff and keep children out of photographs.</p>
+          <div class="actions"><button class="primary" type="submit">View packing list</button><button class="quiet" data-go="1" type="button">Back</button></div>
+        </form>
+      </section>
+      <section class="stage" data-page="3" aria-labelledby="complete-title" hidden>
+        <div class="art receipt-art">
+          <article class="receipt" aria-label="Practice packing slip">
+            <header><img src="../assets/brand/lifeline-purple.png" width="396" height="177" alt="Lifeline"><span>Practice copy</span></header>
+            <h3>Packing list</h3>
+            <p id="delivery-summary"></p>
+            <ul id="packed-items"></ul>
+          </article>
+        </div>
+        <div class="content">
+          <h2 id="complete-title" tabindex="-1">Ready <em>to pack.</em></h2>
+          <p>Save your practice list. Arrange your delivery with the home through Lifeline.</p>
+          <div class="actions"><button class="primary" id="download" type="button">Download list</button><button class="secondary" id="print" type="button">Print list</button></div>
+          <div class="edits"><button class="quiet" data-go="1" type="button">Edit supplies</button><button class="quiet" data-go="2" type="button">Edit delivery</button><button class="quiet" id="restart" type="button">Start again</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
